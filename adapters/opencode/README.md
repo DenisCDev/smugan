@@ -25,11 +25,11 @@ plugin tackles each one:
 
 | Symptom | Cause (issue) | What smugan does |
 |---|---|---|
-| The session hangs ~90s and the model does not respond | The title generator is hardcoded to `deepseek-v4-flash-free` and ignores your `small_model`; when the quota runs out it makes 3 retries **on the same thread** ([#31042](https://github.com/sst/opencode/issues/31042)) | Redirects the title generator to another free model (`smallModel`), freeing your main model's quota |
-| Stops right after running a tool | OpenAI-compatible providers (Zen is one) return `finish_reason: "stop"` even with a tool call, and the agent loop breaks ([#14972](https://github.com/sst/opencode/issues/14972), [#13577](https://github.com/sst/opencode/issues/13577)) | Detects the turn that ended right after a tool and resumes where it left off |
-| The response is cut off midway | `finish: "length"` at the 32K output cap, with no auto-continue ([#17471](https://github.com/sst/opencode/issues/17471)) | Resumes by asking it to continue exactly from the cut-off point |
-| "Done" with open tasks | A small model declares done without closing its todos ([#27560](https://github.com/sst/opencode/issues/27560), [#21534](https://github.com/sst/opencode/issues/21534)) | Resumes listing the todos that were left open |
-| Red checks slip through | OpenCode has no blocking end-of-turn hook ([#16626](https://github.com/sst/opencode/issues/16626)) | Runs the Definition of Done at the end of the turn and resumes the session with the failures |
+| The session hangs ~90s and the model does not respond | The title generator is hardcoded to `deepseek-v4-flash-free` and ignores your `small_model`; when the quota runs out it makes 3 retries **on the same thread** ([#31042](https://github.com/anomalyco/opencode/issues/31042)) | Redirects the title generator to another free model (`smallModel`), freeing your main model's quota |
+| Stops right after running a tool | OpenAI-compatible providers (Zen is one) return `finish_reason: "stop"` even with a tool call, and the agent loop breaks ([#14972](https://github.com/anomalyco/opencode/issues/14972), [#13577](https://github.com/anomalyco/opencode/issues/13577)) | Detects the turn that ended right after a tool and resumes where it left off |
+| The response is cut off midway | `finish: "length"` at the 32K output cap, with no auto-continue ([#17471](https://github.com/anomalyco/opencode/issues/17471)) | Resumes by asking it to continue exactly from the cut-off point |
+| "Done" with open tasks | A small model declares done without closing its todos ([#27560](https://github.com/anomalyco/opencode/issues/27560), [#21534](https://github.com/anomalyco/opencode/issues/21534)) | Resumes listing the todos that were left open |
+| Red checks slip through | OpenCode has no blocking end-of-turn hook ([#16626](https://github.com/anomalyco/opencode/issues/16626)) | Runs the Definition of Done at the end of the turn and resumes the session with the failures |
 
 **The resume always carries content** — the list of failures or the specific reason — never
 a blind "continue". That is why it ends on its own once the checks pass, instead of turning into
@@ -156,12 +156,12 @@ a missing anchor aborting.
 ## Known limits
 
 - **The DONE seal arrives one turn late.** OpenCode has no blocking end-of-turn
-  hook ([#16626](https://github.com/sst/opencode/issues/16626)) — the failure becomes the
+  hook ([#16626](https://github.com/anomalyco/opencode/issues/16626)) — the failure becomes the
   first message of the next turn. Running the checks before declaring done is still
   the only same-turn seal.
 - **A silent freeze is not detectable.** If the model hangs without emitting an event
-  ([#24342](https://github.com/sst/opencode/issues/24342)) or the runtime enters an infinite
-  retry without notifying ([#21960](https://github.com/sst/opencode/issues/21960)), there is
+  ([#24342](https://github.com/anomalyco/opencode/issues/24342)) or the runtime enters an infinite
+  retry without notifying ([#21960](https://github.com/anomalyco/opencode/issues/21960)), there is
   nothing to observe — only a time-based watchdog would catch it, and it was left out on purpose
   so as not to poke legitimate pauses.
 - **The resume shows up as a user message** in the history (platform limitation).

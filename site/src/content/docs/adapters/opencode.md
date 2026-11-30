@@ -81,7 +81,7 @@ From [`opencode/plugin/smugan.js`](https://github.com/DenisCDev/smugan/blob/main
 Two more plugin hooks:
 
 - `chat.message` resets the resume budget on a message from you; a message carrying the plugin's own resume mark does not, so the session cap still binds.
-- `experimental.provider.small_model` redirects the title generator to `smallModel` (works around [#31042](https://github.com/sst/opencode/issues/31042)).
+- `experimental.provider.small_model` redirects the title generator to `smallModel` (works around [#31042](https://github.com/anomalyco/opencode/issues/31042)).
 
 ### Details
 
@@ -97,11 +97,11 @@ On OpenCode Zen's free models the agent can stop mid-task without an error. The 
 
 | Symptom | Cause | What the plugin does |
 |---|---|---|
-| Session hangs ~90 s, model does not respond | Title generator hardcoded to `deepseek-v4-flash-free`, ignoring `small_model`; on exhausted quota it retries 3 times on the same thread ([#31042](https://github.com/sst/opencode/issues/31042)) | Redirects the title generator to `smallModel` |
-| Stops right after a tool | OpenAI-compatible providers (Zen is one) return `finish_reason: "stop"` with a tool call ([#14972](https://github.com/sst/opencode/issues/14972), [#13577](https://github.com/sst/opencode/issues/13577)) | Detects the turn that ended right after a tool and resumes |
-| Response cut midway | `finish: "length"` at the 32K output cap, no auto-continue ([#17471](https://github.com/sst/opencode/issues/17471)) | Resumes from the cut-off point |
-| "Done" with open todos | A small model declares done without closing todos ([#27560](https://github.com/sst/opencode/issues/27560), [#21534](https://github.com/sst/opencode/issues/21534)) | Resumes listing the open todos |
-| Red checks slip through | No blocking end-of-turn hook ([#16626](https://github.com/sst/opencode/issues/16626)) | Runs the DoD at idle and resumes with the failures |
+| Session hangs ~90 s, model does not respond | Title generator hardcoded to `deepseek-v4-flash-free`, ignoring `small_model`; on exhausted quota it retries 3 times on the same thread ([#31042](https://github.com/anomalyco/opencode/issues/31042)) | Redirects the title generator to `smallModel` |
+| Stops right after a tool | OpenAI-compatible providers (Zen is one) return `finish_reason: "stop"` with a tool call ([#14972](https://github.com/anomalyco/opencode/issues/14972), [#13577](https://github.com/anomalyco/opencode/issues/13577)) | Detects the turn that ended right after a tool and resumes |
+| Response cut midway | `finish: "length"` at the 32K output cap, no auto-continue ([#17471](https://github.com/anomalyco/opencode/issues/17471)) | Resumes from the cut-off point |
+| "Done" with open todos | A small model declares done without closing todos ([#27560](https://github.com/anomalyco/opencode/issues/27560), [#21534](https://github.com/anomalyco/opencode/issues/21534)) | Resumes listing the open todos |
+| Red checks slip through | No blocking end-of-turn hook ([#16626](https://github.com/anomalyco/opencode/issues/16626)) | Runs the DoD at idle and resumes with the failures |
 
 A resume always carries content (the failures or the specific reason), never a bare "continue", so it ends once the checks pass. Safeguards:
 
@@ -112,8 +112,8 @@ A resume always carries content (the failures or the specific reason), never a b
 
 ## Known limits
 
-- **The DONE seal arrives one turn late.** OpenCode has no blocking end-of-turn hook ([#16626](https://github.com/sst/opencode/issues/16626)); the failure becomes the first message of the next turn. Running the checks before declaring done is the only same-turn seal.
-- **A silent freeze is not detectable.** If the model hangs without emitting an event ([#24342](https://github.com/sst/opencode/issues/24342)) or the runtime retries forever without notifying ([#21960](https://github.com/sst/opencode/issues/21960)), there is nothing to observe. A time-based watchdog was left out on purpose so legitimate pauses are not interrupted.
+- **The DONE seal arrives one turn late.** OpenCode has no blocking end-of-turn hook ([#16626](https://github.com/anomalyco/opencode/issues/16626)); the failure becomes the first message of the next turn. Running the checks before declaring done is the only same-turn seal.
+- **A silent freeze is not detectable.** If the model hangs without emitting an event ([#24342](https://github.com/anomalyco/opencode/issues/24342)) or the runtime retries forever without notifying ([#21960](https://github.com/anomalyco/opencode/issues/21960)), there is nothing to observe. A time-based watchdog was left out on purpose so legitimate pauses are not interrupted.
 - **The resume shows up as a user message** in the history (platform limitation), always tagged `smugan —`.
 - **`Update File` hunks from `apply_patch`** are reconstructed approximately; one that does not match exactly passes the gate and is caught by the DoD.
 - **Rate-limit retry is OpenCode's.** OpenCode already backs off and handles `FreeUsageLimitError`; the plugin only observes and does not resume during the backoff.

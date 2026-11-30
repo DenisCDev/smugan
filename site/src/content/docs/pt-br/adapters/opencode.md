@@ -81,7 +81,7 @@ A partir de [`opencode/plugin/smugan.js`](https://github.com/DenisCDev/smugan/bl
 Mais dois hooks do plugin:
 
 - `chat.message` zera o orçamento de retomadas quando chega uma mensagem sua; uma mensagem que carrega a marca de retomada do próprio plugin não zera, então o limite por sessão continua valendo.
-- `experimental.provider.small_model` redireciona o gerador de títulos para o `smallModel` (contorna a [#31042](https://github.com/sst/opencode/issues/31042)).
+- `experimental.provider.small_model` redireciona o gerador de títulos para o `smallModel` (contorna a [#31042](https://github.com/anomalyco/opencode/issues/31042)).
 
 ### Detalhes
 
@@ -97,11 +97,11 @@ Nos modelos gratuitos do OpenCode Zen, o agente pode parar no meio da tarefa sem
 
 | Sintoma | Causa | O que o plugin faz |
 |---|---|---|
-| A sessão trava ~90 s, o modelo não responde | Gerador de títulos fixo em `deepseek-v4-flash-free`, ignorando o `small_model`; com a cota esgotada, ele tenta 3 vezes na mesma thread ([#31042](https://github.com/sst/opencode/issues/31042)) | Redireciona o gerador de títulos para o `smallModel` |
-| Para logo depois de uma ferramenta | Provedores compatíveis com OpenAI (o Zen é um deles) retornam `finish_reason: "stop"` junto com uma chamada de ferramenta ([#14972](https://github.com/sst/opencode/issues/14972), [#13577](https://github.com/sst/opencode/issues/13577)) | Detecta o turno que terminou logo depois de uma ferramenta e retoma |
-| Resposta cortada no meio | `finish: "length"` no limite de saída de 32K, sem continuação automática ([#17471](https://github.com/sst/opencode/issues/17471)) | Retoma do ponto de corte |
-| "Pronto" com tarefas abertas | Um modelo pequeno declara pronto sem fechar a lista de tarefas (todos) ([#27560](https://github.com/sst/opencode/issues/27560), [#21534](https://github.com/sst/opencode/issues/21534)) | Retoma listando as tarefas abertas |
-| Checagens vermelhas passam batido | Não há hook bloqueante de fim de turno ([#16626](https://github.com/sst/opencode/issues/16626)) | Roda a DoD no idle e retoma com as falhas |
+| A sessão trava ~90 s, o modelo não responde | Gerador de títulos fixo em `deepseek-v4-flash-free`, ignorando o `small_model`; com a cota esgotada, ele tenta 3 vezes na mesma thread ([#31042](https://github.com/anomalyco/opencode/issues/31042)) | Redireciona o gerador de títulos para o `smallModel` |
+| Para logo depois de uma ferramenta | Provedores compatíveis com OpenAI (o Zen é um deles) retornam `finish_reason: "stop"` junto com uma chamada de ferramenta ([#14972](https://github.com/anomalyco/opencode/issues/14972), [#13577](https://github.com/anomalyco/opencode/issues/13577)) | Detecta o turno que terminou logo depois de uma ferramenta e retoma |
+| Resposta cortada no meio | `finish: "length"` no limite de saída de 32K, sem continuação automática ([#17471](https://github.com/anomalyco/opencode/issues/17471)) | Retoma do ponto de corte |
+| "Pronto" com tarefas abertas | Um modelo pequeno declara pronto sem fechar a lista de tarefas (todos) ([#27560](https://github.com/anomalyco/opencode/issues/27560), [#21534](https://github.com/anomalyco/opencode/issues/21534)) | Retoma listando as tarefas abertas |
+| Checagens vermelhas passam batido | Não há hook bloqueante de fim de turno ([#16626](https://github.com/anomalyco/opencode/issues/16626)) | Roda a DoD no idle e retoma com as falhas |
 
 Uma retomada sempre leva conteúdo (as falhas ou o motivo específico), nunca um "continue" vazio, então ela termina assim que as checagens passam. Salvaguardas:
 
@@ -112,8 +112,8 @@ Uma retomada sempre leva conteúdo (as falhas ou o motivo específico), nunca um
 
 ## Limites conhecidos
 
-- **O selo DONE chega um turno atrasado.** O OpenCode não tem hook bloqueante de fim de turno ([#16626](https://github.com/sst/opencode/issues/16626)); a falha vira a primeira mensagem do turno seguinte. Rodar as verificações antes de declarar pronto é o único selo no mesmo turno.
-- **Um congelamento silencioso não é detectável.** Se o modelo trava sem emitir evento ([#24342](https://github.com/sst/opencode/issues/24342)) ou o runtime tenta de novo para sempre sem avisar ([#21960](https://github.com/sst/opencode/issues/21960)), não há nada a observar. Um watchdog baseado em tempo ficou de fora de propósito, para não interromper pausas legítimas.
+- **O selo DONE chega um turno atrasado.** O OpenCode não tem hook bloqueante de fim de turno ([#16626](https://github.com/anomalyco/opencode/issues/16626)); a falha vira a primeira mensagem do turno seguinte. Rodar as verificações antes de declarar pronto é o único selo no mesmo turno.
+- **Um congelamento silencioso não é detectável.** Se o modelo trava sem emitir evento ([#24342](https://github.com/anomalyco/opencode/issues/24342)) ou o runtime tenta de novo para sempre sem avisar ([#21960](https://github.com/anomalyco/opencode/issues/21960)), não há nada a observar. Um watchdog baseado em tempo ficou de fora de propósito, para não interromper pausas legítimas.
 - **A retomada aparece como mensagem do usuário** no histórico (limitação da plataforma), sempre marcada com `smugan —`.
 - **Hunks `Update File` do `apply_patch`** são reconstruídos de forma aproximada; um que não casa exatamente passa pelo gate e é pego pela DoD.
 - **O retry de rate limit é do OpenCode.** O OpenCode já faz backoff e trata o `FreeUsageLimitError`; o plugin só observa e não retoma durante o backoff.

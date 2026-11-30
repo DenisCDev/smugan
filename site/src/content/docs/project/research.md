@@ -82,7 +82,7 @@ documentation.
 | Rajasekaran (Anthropic), [Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) | A separate evaluator pays off when the task exceeds what the model solves alone and becomes cost without gain within that capability; each harness piece encodes an assumption to revisit with each model | `critic` and `flow-critic` only for a critical change or an ordinary diff over ~300 lines |
 | Jin and Chen, [Are LLMs reliable code reviewers?](https://link.springer.com/article/10.1007/s10515-026-00638-5) (Automated Software Engineering, 2026) | LLM reviewers frequently flag correct code as defective, and more detailed prompts, especially those asking for explanation and a fix, increase the error | At most five findings per review, three of them LOW, each reproduced by its own `verify` |
 
-The earlier prototype, [`gate`](https://github.com/DenisCDev/gate), defined the first
+The earlier prototype, `gate`, defined the first
 separation between rules, blocks and proof. Smugan kept that idea, removed the
 mandatory per-project toolchain and focused the engine on checks that work without
 installing dependencies.

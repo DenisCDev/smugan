@@ -82,7 +82,7 @@ documentação de empresa.
 | Rajasekaran (Anthropic), [Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) | Um avaliador separado compensa quando a tarefa passa do que o modelo resolve sozinho e vira custo sem ganho dentro dessa capacidade; cada peça do harness codifica uma suposição a rever a cada modelo | `critic` e `flow-critic` só para mudança crítica ou diff comum com mais de ~300 linhas |
 | Jin e Chen, [Are LLMs reliable code reviewers?](https://link.springer.com/article/10.1007/s10515-026-00638-5) (Automated Software Engineering, 2026) | Revisores LLM frequentemente apontam código correto como defeituoso, e prompts mais detalhados, sobretudo os que pedem explicação e correção, aumentam o erro | No máximo cinco achados por revisão, três deles LOW, cada um reproduzido pelo próprio `verify` |
 
-O protótipo anterior, [`gate`](https://github.com/DenisCDev/gate), definiu a primeira
+O protótipo anterior, `gate`, definiu a primeira
 separação entre regras, bloqueios e prova. O Smugan manteve essa ideia, removeu o
 toolchain obrigatório por projeto e concentrou o engine em verificações que funcionam sem
 instalar dependências.

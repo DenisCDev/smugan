@@ -35,8 +35,6 @@ makes them part of every change, without relying on the agent to remember them.
 
 <p align="center">
   <a href="https://smugan-docs.vercel.app"><b>Read the documentation</b></a>
-  ·
-  <a href="https://smugan-deck.vercel.app"><b>View the presentation in your browser</b></a>
 </p>
 
 ## What it prevents
