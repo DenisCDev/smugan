@@ -1,0 +1,43 @@
+{
+  "name": "smugan",
+  "version": "0.23.0",
+  "description": "Raises the quality of the code AI coding agents write and cuts the bugs they ship: refuses known defects at the write and requires your project's own checks to pass before a task is done. Run npx smugan check on your project.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "code-quality",
+    "lint",
+    "quality-gate",
+    "hooks"
+  ],
+  "homepage": "https://smugan-docs.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DenisCDev/smugan.git",
+    "directory": "packages/gate"
+  },
+  "bugs": "https://github.com/DenisCDev/smugan/issues",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "smugan": "bin/smugan.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.0",
+    "yaml": "2.9.1"
+  }
+}

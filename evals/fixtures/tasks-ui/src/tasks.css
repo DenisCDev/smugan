@@ -1,0 +1,21 @@
+.tasks {
+  position: relative;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+}
+
+.tasks__title {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+.tasks__list {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.tasks__row {
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e5e5;
+}

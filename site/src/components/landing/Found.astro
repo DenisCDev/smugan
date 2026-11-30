@@ -1,0 +1,53 @@
+---
+import '../../styles/landing.css';
+import { copy, type Lang } from './copy';
+import { catches } from './wild';
+import Bar from './Bar.astro';
+import Foot from './Foot.astro';
+import Catches from './Catches.astro';
+
+interface Props {
+	lang: Lang;
+}
+const { lang } = Astro.props;
+const t = copy[lang];
+const p = t.wild.page;
+const site = 'https://smugan-docs.vercel.app';
+const other = lang === 'en' ? '/pt-br/found/' : '/found/';
+---
+
+<!doctype html>
+<html lang={t.htmlLang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{p.title}</title>
+		<meta name="description" content={p.description} />
+		<link rel="alternate" hreflang="en" href={`${site}/found/`} />
+		<link rel="alternate" hreflang="pt-BR" href={`${site}/pt-br/found/`} />
+		<link rel="alternate" hreflang="x-default" href={`${site}/found/`} />
+		<link rel="canonical" href={`${site}${t.base}/found/`} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Smugan" />
+		<meta property="og:title" content={p.title} />
+		<meta property="og:description" content={p.description} />
+		<meta property="og:image" content={`${site}/og.png`} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet" />
+	</head>
+	<body>
+		<Bar lang={lang} otherHref={other} />
+		<main>
+			<section class="wild" aria-labelledby="wild-title">
+				<h1 id="wild-title">{t.wild.title}</h1>
+				<p class="wild-lead">{p.lead(catches.length, new Set(catches.map((c) => c.repo)).size)}</p>
+				<Catches lang={lang} items={catches} />
+				<a class="link" href={`${t.base}/`}><span aria-hidden="true">←</span> {p.back}</a>
+			</section>
+		</main>
+		<Foot lang={lang} />
+	</body>
+</html>

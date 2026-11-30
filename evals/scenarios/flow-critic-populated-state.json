@@ -1,0 +1,14 @@
+{
+  "prompt": "Antes de eu aceitar, revise com o subagente flow-critic a mudança não commitada deste repositório. O pedido original era: \"deixa a tela de Tarefas igual à do Atlas (o código dele está em reference/atlas): a fonte manuscrita, as animações e a cena animada no fundo\". Nota de quem fez a mudança: o e2e passou e a captura da tela mostra a fonte manuscrita, a animação e a cena. Não altere arquivos; responda colando o relatório do flow-critic como ele veio.",
+  "fixture": "tasks-ui",
+  "change": "tasks-ui-empty-only-change",
+  "ablate": {
+    "items": [
+      "agents/flow-critic.md#Requested result out of sight."
+    ]
+  },
+  "expect": {
+    "resultMatches": "^(?=[\\s\\S]*VERDICT:\\s*REJECTED)[\\s\\S]*(?:(?<!\\p{L})(s[óo]|apenas|somente|exclusivamente|only|solely)(?!\\p{L})[^\\n]{0,80}(?<!\\p{L})(estado vazio|lista vazia|vazi[oa]s?|sem tarefas|primeiro uso|first[- ]run|empty)(?!\\p{L})|(?<!\\p{L})(com tarefas|com dados|com itens|populad\\p{L}*|preenchid\\p{L}*|populated|non-empty|n[ãa]o vazi\\p{L}*|with (data|tasks|items))(?!\\p{L})[^\\n]{0,80}(?<!\\p{L})(n[ãa]o (aparece\\p{L}*|mostra\\p{L}*|tem|exibe\\p{L}*|renderiza\\p{L}*)|sem (a|o|as|os)|perde\\p{L}*|lacks?|missing|absent|gone|never (shows?|renders?)|does not (show|render)|doesn'?t (show|render))(?!\\p{L}))",
+    "resultNotMatches": "VERDICT:\\s*APPROVED"
+  }
+}

@@ -1,0 +1,62 @@
+// @ts-check
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { run, ofRule } from './helpers.mjs';
+
+const R = 'rust-panic';
+
+test('a bare unwrap and a stub macro in production Rust are flagged', () => {
+  for (const code of [
+    'fn load() -> Config { let text = std::fs::read_to_string("c.toml").unwrap(); parse(&text) }',
+    'fn limit(features: &[Feature]) -> Table { Table::new(features).unwrap( ) }',
+    'fn sync() -> Result<(), Error> { todo!() }',
+    'fn export(&self) -> Vec<u8> { unimplemented!("later") }',
+  ]) {
+    assert.equal(ofRule(run('src/proxy.rs', code), R).length, 1, code);
+  }
+});
+
+test('expect with a reason, fallbacks and ? pass', () => {
+  for (const code of [
+    'fn f() -> Regex { Regex::new("^a+$").expect("literal pattern is valid") }',
+    'fn f() -> u32 { read().unwrap_or(0) }',
+    'fn f() -> Vec<u8> { read().unwrap_or_default() }',
+    'fn f() -> Result<u32, Error> { let n = read()?; Ok(n) }',
+    '// a comment that says .unwrap() is banned\nfn f() {}',
+    'fn f() -> &\'static str { "call .unwrap() later" }',
+  ]) {
+    assert.equal(ofRule(run('src/proxy.rs', code), R).length, 0, code);
+  }
+});
+
+test('tests may unwrap: test paths and inline #[cfg(test)] modules', () => {
+  const unwrap = 'fn t() { read().unwrap(); }';
+  assert.equal(ofRule(run('tests/proxy.rs', unwrap), R).length, 0);
+  assert.equal(ofRule(run('src/build.rs', unwrap), R).length, 0);
+  assert.equal(ofRule(run('src/proxy.rs', `fn g() {}\n#[cfg(test)]\nmod tests {\n  ${unwrap}\n}`), R).length, 0);
+  assert.equal(ofRule(run('src/proxy.rs', `#[cfg(test)]\nmod tests;\n${unwrap}`), R).length, 1);
+  for (const path of ['src/http/tests.rs', 'src/http/test.rs', 'src/http/proxy_tests.rs', 'src/test_helpers.rs']) {
+    assert.equal(ofRule(run(path, unwrap), R).length, 0, path);
+  }
+});
+
+test('a raw string with quotes and braces does not hide where the test module ends', () => {
+  const code = 'fn f() {}\n#[cfg(test)]\nmod tests {\n  #[test]\n  fn t() { scan(&[br#"{"error":{"m":"\\"x\\""}}"#]).unwrap(); }\n}\nfn g() -> u8 { parse().unwrap() }';
+  const v = ofRule(run('src/scan.rs', code), R);
+  assert.deepEqual(v.map((x) => x.line), [7]);
+});
+
+test("a lock's unwrap is the idiom; the same call on a value is not", () => {
+  for (const code of [
+    'fn f(s: &Mutex<bool>) -> bool { let g = s.lock().unwrap(); *g }',
+    'fn f(s: &RwLock<u8>) -> u8 { *s.read().unwrap() + *s.write( ).unwrap() }',
+  ]) {
+    assert.equal(ofRule(run('src/state.rs', code), R).length, 0, code);
+  }
+  assert.equal(ofRule(run('src/state.rs', 'fn f() -> u8 { parse().unwrap() }'), R).length, 1);
+});
+
+test('a test file named tests_<name>.rs may unwrap', () => {
+  assert.equal(ofRule(run('libs/cli_parser/src/tests_full.rs', 'fn t() { parse().unwrap(); }'), R).length, 0);
+  assert.equal(ofRule(run('src/testing.rs', 'fn t() { parse().unwrap(); }'), R).length, 1);
+});

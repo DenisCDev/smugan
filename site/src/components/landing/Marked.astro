@@ -1,0 +1,9 @@
+---
+// Copy marks the words a skimming reader should catch with **double asterisks**.
+interface Props {
+	text: string;
+}
+const parts = Astro.props.text.split('**');
+---
+
+{parts.map((part, i) => (i % 2 ? <strong class="hl">{part}</strong> : part))}

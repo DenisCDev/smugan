@@ -1,0 +1,23 @@
+---
+import { copy, type Lang } from './copy';
+
+interface Props {
+	lang: Lang;
+	// The same page in the other language; the landing's by default.
+	otherHref?: string;
+}
+const t = copy[Astro.props.lang];
+const b = t.base;
+const repo = 'https://github.com/DenisCDev/smugan';
+---
+
+<header class="bar">
+	<a class="wordmark" href={`${b}/`}>Smugan</a>
+	<nav aria-label="Main">
+		<a href={`${b}/start/introduction/`}>{t.nav.docs}</a>
+		<a href={`${b}/reference/checks/`}>{t.nav.checks}</a>
+		<a href={repo}>GitHub</a>
+		<a href={Astro.props.otherHref ?? t.nav.other.href} hreflang={t.nav.other.label === 'PT' ? 'pt-BR' : 'en'} aria-label={t.nav.other.name}>{t.nav.other.label}</a>
+	</nav>
+	<a class="button small" href={`${b}/start/install/`}>{t.nav.install}</a>
+</header>

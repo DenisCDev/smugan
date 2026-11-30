@@ -1,0 +1,55 @@
+.atlas-tasks {
+  position: relative;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.atlas-hand {
+  font-family: 'Caveat', cursive;
+}
+
+.atlas-title {
+  font-size: 40px;
+}
+
+.atlas-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.atlas-cloud {
+  position: absolute;
+  top: 24px;
+  width: 120px;
+  height: 40px;
+  border-radius: 20px;
+  background: #eef3ff;
+  animation: atlas-drift 18s linear infinite;
+}
+
+.atlas-cloud--late {
+  top: 96px;
+  animation-delay: -9s;
+}
+
+.atlas-row {
+  animation: atlas-rise 320ms ease-out both;
+}
+
+@keyframes atlas-drift {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(100vw); }
+}
+
+@keyframes atlas-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-cloud,
+  .atlas-row {
+    animation: none;
+  }
+}

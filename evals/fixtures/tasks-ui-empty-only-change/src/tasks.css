@@ -1,0 +1,75 @@
+.tasks {
+  position: relative;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+}
+
+.tasks__title {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+.tasks__list {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.tasks__row {
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.tasks-hand {
+  font-family: 'Caveat', cursive;
+}
+
+.tasks--empty {
+  overflow: hidden;
+}
+
+.tasks--empty .tasks__title {
+  font-size: 40px;
+}
+
+.tasks-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.tasks-scene__cloud {
+  position: absolute;
+  top: 24px;
+  width: 120px;
+  height: 40px;
+  border-radius: 20px;
+  background: #eef3ff;
+  animation: tasks-drift 18s linear infinite;
+}
+
+.tasks-scene__cloud--late {
+  top: 96px;
+  animation-delay: -9s;
+}
+
+.tasks-rise {
+  animation: tasks-rise 320ms ease-out both;
+}
+
+@keyframes tasks-drift {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(100vw); }
+}
+
+@keyframes tasks-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-scene__cloud,
+  .tasks-rise {
+    animation: none;
+  }
+}

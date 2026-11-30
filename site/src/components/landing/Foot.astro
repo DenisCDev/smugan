@@ -1,0 +1,16 @@
+---
+import { copy, type Lang } from './copy';
+
+interface Props {
+	lang: Lang;
+}
+const t = copy[Astro.props.lang];
+const b = t.base;
+const repo = 'https://github.com/DenisCDev/smugan';
+---
+
+<footer class="foot">
+	<span>{t.foot.license}</span>
+	<span class="foot-links"><a href={`${b}/start/introduction/`}>{t.nav.docs}</a><a href={`${repo}/blob/main/CHANGELOG.md`}>Changelog</a><a href={repo}>GitHub</a></span>
+	<span>2026</span>
+</footer>

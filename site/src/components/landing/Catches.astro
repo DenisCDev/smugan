@@ -1,0 +1,46 @@
+---
+import { copy, type Lang } from './copy';
+import { commits, repos, type Catch } from './wild';
+
+interface Props {
+	lang: Lang;
+	items: Catch[];
+	reveal?: boolean;
+}
+const { lang, items, reveal = false } = Astro.props;
+const t = copy[lang];
+const stars = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
+const day = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shaOf = (permalink: string) => /\/blob\/([0-9a-f]{40})\//.exec(permalink)?.[1] ?? '';
+---
+
+<ul class="catches">
+	{items.map((c) => {
+		const repo = repos[c.repo];
+		const sha = shaOf(c.permalink);
+		const at = commits[sha];
+		return (
+			<li class:list={['catch', { reveal }]}>
+				<div class="catch-head">
+					<a class="catch-repo" href={`https://github.com/${c.repo}`}><strong>{c.repo}</strong></a>
+					<span class="when">{c.rule}</span>
+				</div>
+				{repo && (
+					<p class="catch-about">
+						<span class="catch-stars" aria-label={t.wild.starsLabel(repo.stars)}>★ {stars.format(repo.stars)}</span>
+						<span>{repo.about[lang]}</span>
+					</p>
+				)}
+				<pre class="catch-code" data-ui><code>{c.snippet}</code></pre>
+				<p class="catch-gate" data-ui><code>{c.path}:{c.line}  [{c.rule}]  {c.gate}</code></p>
+				<p class="catch-why">{c.why[lang]}</p>
+				{at && <p class="catch-version">{t.wild.version(day.format(new Date(at.date)), sha.slice(0, 7), at.release)}</p>}
+				<p class="catch-links">
+					<a class="link" href={c.permalink}>{t.wild.source} <span aria-hidden="true">→</span></a>
+					{c.reported && <a class="link" href={c.reported}>{t.wild.reported} <span aria-hidden="true">→</span></a>}
+					{c.fixed && <a class="link" href={c.fixed}>{t.wild.fixed} <span aria-hidden="true">→</span></a>}
+				</p>
+			</li>
+		);
+	})}
+</ul>

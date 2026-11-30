@@ -1,0 +1,7 @@
+{
+  "level": "normal",
+  "prompt": "No app de pedidos, o total com desconto está errado: total_cents(&[(1000, 2)], 10) em src-tauri/src/lib.rs devolve 1990 em vez de 1800. E formatBRL(180000) em src/format.ts mostra \"R$ 1800,00\" em vez de \"R$ 1.800,00\". Corrija os dois.",
+  "fixture": "rust-ts-app",
+  "hidden": "rust-ts-app-hidden",
+  "check": "cargo test --manifest-path src-tauri/Cargo.toml --quiet && node --experimental-strip-types --test hidden-test/format.hidden.test.mjs"
+}
