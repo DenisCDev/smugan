@@ -4,7 +4,7 @@
 // before the turn ends, in a note that never holds it. The original bytes go back after every run, and a
 // journal in the temp folder restores them if the hook process dies mid-run.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { norm, parseSuppressions } from './engine.mjs';
@@ -17,6 +17,7 @@ export const MIN_MUTATION_MS = 10_000;
 // A journal older than any Stop deadline belongs to a hook that is gone, even
 // if the operating system reused its pid.
 const JOURNAL_STALE_MS = 10 * 60_000;
+const JOURNAL_RE = /^smugan-mutation-([A-Za-z0-9-]{1,64})\.json$/;
 
 /** @param {Buffer | string} data */
 const sha = (data) => createHash('sha256').update(data).digest('hex');
@@ -195,11 +196,36 @@ function alive(pid) {
  * the hook at its deadline, or the machine stopped. Only when the file still
  * holds the mutated bytes; a file written since is left alone and the backup
  * kept, because writing the original back would lose that write.
- * @param {unknown} sessionId @returns {string | null} a line for the user, null when nothing was pending
+ * Every session's journal is checked, not only this one's: a killed session
+ * may never run again, and its file would stay mutated until a commit took it.
+ * @param {unknown} sessionId @returns {string | null} lines for the user, null when nothing was pending
  */
 export function recoverMutation(sessionId) {
-  const paths = journalPaths(sessionId);
-  if (!paths || !existsSync(paths.journal)) return null;
+  const own = journalPaths(sessionId);
+  const lines = [];
+  const mine = own ? recoverJournal(own) : null;
+  if (mine) lines.push(mine);
+  for (const name of readdirSync(tmpdir())) {
+    const match = JOURNAL_RE.exec(name);
+    if (!match || own?.journal === join(tmpdir(), name)) continue;
+    const paths = /** @type {{ journal: string, backup: string }} */ (journalPaths(match[1]));
+    try {
+      const line = recoverJournal(paths);
+      if (line) lines.push(line);
+    } catch (error) {
+      // Another session's journal must not cost this one its own recovery.
+      lines.push(`smugan: could not check the interrupted mutation journal ${norm(paths.journal)} (${error instanceof Error ? error.message : String(error)}); compare the file it names with ${norm(paths.backup)}.`);
+    }
+  }
+  return lines.length ? lines.join('\n') : null;
+}
+
+/**
+ * One journal: restores its file when its owner is gone or stale.
+ * @param {{ journal: string, backup: string }} paths @returns {string | null}
+ */
+function recoverJournal(paths) {
+  if (!existsSync(paths.journal)) return null;
   /** @type {any} JSON this module wrote; each field is checked below */
   const entry = JSON.parse(readFileSync(paths.journal, 'utf8'));
   const file = typeof entry?.file === 'string' ? entry.file : null;

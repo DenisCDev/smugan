@@ -120,6 +120,24 @@ test('a file left mutated by a killed hook is restored at the next hook event', 
   });
 });
 
+test('a file left mutated by a killed session is restored by the next hook of any other session', async () => {
+  await withTurn(runnerFor('process.exit(1);'), null, async (dir, session, file) => {
+    const mutated = NOTE.replace('  note.updatedAt = Date.now();', '');
+    const sha = (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex');
+    const dead = `${session}dead`;
+    try {
+      writeFileSync(join(tmpdir(), `smugan-mutation-${dead}.bak`), NOTE);
+      writeFileSync(join(tmpdir(), `smugan-mutation-${dead}.json`), JSON.stringify({ file, original: sha(NOTE), mutated: sha(mutated), pid: 1, at: 0, atimeMs: Date.now(), mtimeMs: Date.now() }));
+      writeFileSync(file, mutated);
+      await runHook('bash', { session_id: session, tool_name: 'Bash', tool_input: { command: 'git status' } });
+      assert.equal(readFileSync(file, 'utf8'), NOTE);
+      assert.ok(!existsSync(join(tmpdir(), `smugan-mutation-${dead}.json`)), 'the dead session\'s journal is gone after the restore');
+    } finally {
+      for (const ext of ['.json', '.bak']) rmSync(join(tmpdir(), `smugan-mutation-${dead}${ext}`), { force: true });
+    }
+  });
+});
+
 test('mutations target only the lines the turn changed and keep the file parseable', () => {
   const before = 'export function check(input) {\n  if (input.length > 10) throw new Error("long");\n  return input;\n}\n';
   const after = before.replace('  return input;', '  input.checked = true;\n  return input.trim() === "" ? null : input;');
