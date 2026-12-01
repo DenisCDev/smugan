@@ -68,6 +68,9 @@ test('a function or impl block compiled only for tests may unwrap; the code afte
     '#[cfg(test)]\nmacro_rules! fixture { () => { load().unwrap() }; }',
     // A test fn in a macro template has no body of its own to span.
     'macro_rules! gen { ($b:block) => {\n  #[test]\n  fn t() $b\n} }',
+    // Test-generating macros (RustCrypto's `new_test!`, tokio's, quick-xml's) name the item from a metavariable.
+    'macro_rules! new_test { ($name:ident) => {\n  #[test]\n  fn $name() { load().unwrap(); }\n} }',
+    'macro_rules! cases { ($name:ident) => {\n  #[cfg(test)]\n  mod $name {\n    fn t() { load().unwrap(); }\n  }\n} }',
   ]) {
     assert.deepEqual(lines(item + after), [item.split('\n').length + 1], item);
   }
