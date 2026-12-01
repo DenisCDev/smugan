@@ -19,11 +19,11 @@ const RUST_TOKEN_RE = /(\/\/[^\n]*)|(\/\*)|(\b[bc]?r(#*)"[\s\S]*?"\4)|((?:\b[bc]
  * string, end a string at its first line break, and read the quotes and braces
  * of a raw string (`r#"{"a":1}"#`) as code. It would also end a block comment
  * at the first closer, while Rust block comments nest, so code commented out
- * with a comment inside came back as code. Line comments and one-line strings
- * stay for it to blank; a one-line string keeps its quotes, which
- * swallowed-error reads (`Err(_) => ""`). Any other literal leaves a `0` in
- * its place: still a value, so `Err(_) => '?'` does not read as an arm that
- * answers nothing.
+ * with a comment inside came back as code. Line comments stay for it to blank,
+ * and an empty string stays as is, the empty value swallowed-error reads
+ * (`Err(_) => ""`). Any other literal leaves a `0` in its place: still a
+ * value, so `Err(_) => "unknown"` or `'?'` does not read as an arm that
+ * answers nothing or nothing but `""`.
  * @param {string} code
  */
 export function stripRust(code) {
@@ -45,7 +45,7 @@ export function stripRust(code) {
     } else if (raw && raw.endsWith(`r${hashes}""${hashes}`)) {
       // An empty raw string (`r#""#`) is still the empty value swallowed-error flags.
       kept = `""${blank(tok.slice(2))}`;
-    } else if (!lineComment && !(str && !str.includes('\n'))) {
+    } else if (!lineComment && !(str && /^[bc]?""$/.test(str))) {
       kept = `0${blank(tok.slice(1))}`;
     }
     out += src.slice(done, m.index) + kept;

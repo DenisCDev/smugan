@@ -10,6 +10,10 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`swallowed-error` no longer reads a non-empty string as `""`.** An arm
+  that falls back to a message, such as `Err(_) => "unknown"`, was blocked as
+  if it answered an empty string, and the message quoted `""` instead of the
+  code. Only an empty string is flagged now, as the reference already said.
 - **The Rust checks end a nested block comment where Rust ends it.** Rust
   block comments nest, but `rust-panic` and `swallowed-error` ended one at its
   first `*/`. Code commented out together with a comment inside it came back

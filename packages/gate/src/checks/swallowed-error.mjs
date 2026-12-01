@@ -54,7 +54,7 @@ export default {
       const expr = body.trim().replace(/;$/, '').trim();
       // A bare `return` leaves the function; that is control flow, not a value.
       if (expr === 'return') continue;
-      const answer = expr.replace(/^return\s+/, '').trim().replace(/^"\s*"$/, '""');
+      const answer = expr.replace(/^return\s+/, '').trim();
       if (!QUIET_RE.test(answer)) continue;
       violations.push({
         line: lineAt(stripped, at),
