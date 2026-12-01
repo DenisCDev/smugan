@@ -399,7 +399,7 @@ Source: [`checks/secrets.mjs`](https://github.com/DenisCDev/smugan/blob/main/pac
   - private key blocks;
   - AWS access key ids;
   - Google API keys;
-  - `sk-…` secret keys;
+  - `sk-…` secret keys, except OpenSSH algorithm names (`sk-…@openssh.com`);
   - GitHub classic and fine-grained tokens;
   - Slack tokens with real-length ids;
   - Stripe `sk_`/`rk_` keys;
