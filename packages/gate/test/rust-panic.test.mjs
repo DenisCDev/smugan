@@ -40,6 +40,22 @@ test('tests may unwrap: test paths and inline #[cfg(test)] modules', () => {
   }
 });
 
+test('a module whose cfg needs `test` is a test module; one that a release build also compiles is not', () => {
+  const unwrap = 'fn t() { read().unwrap(); }';
+  const inModule = (/** @type {string} */ attrs) => ofRule(run('src/wal.rs', `fn g() {}\n${attrs}\nmod tests {\n  ${unwrap}\n}`), R).length;
+  for (const attrs of [
+    '#[cfg(all(test, not(miri)))]',
+    '#[cfg(all(test, target_os = "macos"))]',
+    '#[cfg(all(unix, all(test, feature = "bench")))]',
+    '#[cfg(any(test, fuzzing))]\n#[cfg(all(test, not(loom)))]',
+  ]) {
+    assert.equal(inModule(attrs), 0, attrs);
+  }
+  for (const attrs of ['#[cfg(not(test))]', '#[cfg(any(test, feature = "testing"))]', '#[cfg(all(not(test), unix))]', '#[cfg(feature = "test")]']) {
+    assert.equal(inModule(attrs), 1, attrs);
+  }
+});
+
 test('a raw string with quotes and braces does not hide where the test module ends', () => {
   const code = 'fn f() {}\n#[cfg(test)]\nmod tests {\n  #[test]\n  fn t() { scan(&[br#"{"error":{"m":"\\"x\\""}}"#]).unwrap(); }\n}\nfn g() -> u8 { parse().unwrap() }';
   const v = ofRule(run('src/scan.rs', code), R);

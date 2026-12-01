@@ -36,6 +36,8 @@ test('tests are left alone: test paths and the #[cfg(test)] module', () => {
   assert.equal(ofRule(run('tests/store.rs', swallow), R).length, 0);
   assert.equal(ofRule(run('src/store.rs', `fn g() {}\n#[cfg(test)]\nmod tests {\n  ${swallow}\n}`), R).length, 0);
   assert.equal(ofRule(run('src/store.rs', `#[cfg(test)]\n#[allow(clippy::all)]\nmod tests {\n  ${swallow}\n}`), R).length, 0);
+  assert.equal(ofRule(run('src/store.rs', `#[cfg(all(test, not(miri)))]\nmod tests {\n  ${swallow}\n}`), R).length, 0);
+  assert.equal(ofRule(run('src/store.rs', `#[cfg(any(test, feature = "mock"))]\nmod tests {\n  ${swallow}\n}`), R).length, 1);
 });
 
 test('a #[cfg(test)] declaration near the top does not switch the rule off for the file', () => {

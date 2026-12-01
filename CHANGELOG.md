@@ -10,6 +10,14 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **The Rust checks treat a module compiled only for tests as a test
+  module.** `rust-panic` and `swallowed-error` skipped an inline module only
+  under the exact `#[cfg(test)]`, so a test module gated as
+  `#[cfg(all(test, not(miri)))]` or `#[cfg(all(test, target_os = "macos"))]`
+  had its `.unwrap()` calls blocked as production code. Any `cfg` that holds
+  only in a test build now counts, also when stacked with other attributes;
+  `any(test, ...)` and `not(test)` still count as production, since a release
+  build can compile them.
 - **`swallowed-error` no longer reads a non-empty string as `""`.** An arm
   that falls back to a message, such as `Err(_) => "unknown"`, was blocked as
   if it answered an empty string, and the message quoted `""` instead of the
