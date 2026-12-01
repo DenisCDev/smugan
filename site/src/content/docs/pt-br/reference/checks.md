@@ -572,7 +572,7 @@ Err(_) => Vec::new(),                                  // flagged
 Err(e) => { tracing::warn!("read failed: {e}"); Vec::new() } // passes
 ```
 
-**Falsos negativos conhecidos, por design:** `None`, `false`, números, `continue` e um `return` sozinho passam. No tokio, no serde_json e no reqwest eles eram controle de fluxo deliberado (um parser que devolve `None`, um predicado que responde `false`). Uma variável nomeada e não usada (`Err(e) => Vec::new()`) exige julgamento e fica com o revisor. Em 400 crates de um registro local a regra disparou menos de 20 vezes; um caso intencional leva `// smugan-ignore swallowed-error: <motivo>`.
+**Falsos negativos conhecidos, por design:** `None`, `false`, números, `continue` e um `return` sozinho passam. No tokio, no serde_json e no reqwest eles eram controle de fluxo deliberado (um parser que devolve `None`, um predicado que responde `false`). Uma variável nomeada e não usada (`Err(e) => Vec::new()`) exige julgamento e fica com o revisor. Um `Err(_)` depois de um braço com guarda do mesmo `match` que repassa o erro (`Err(e) if !ignore_errors => return Err(e)`, `Err(e) if first.is_none() => first = Some(e)`) passa: ele é o outro lado dessa guarda, como no cssparser e no time. Em 400 crates de um registro local a regra disparou menos de 20 vezes; um caso intencional leva `// smugan-ignore swallowed-error: <motivo>`.
 
 ## `fetch-timeout`
 

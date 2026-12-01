@@ -572,7 +572,7 @@ Err(_) => Vec::new(),                                  // flagged
 Err(e) => { tracing::warn!("read failed: {e}"); Vec::new() } // passes
 ```
 
-**Known false negatives, by design:** `None`, `false`, numbers, `continue` and a bare `return` pass. In tokio, serde_json and reqwest those were deliberate control flow (a parser returning `None`, a predicate answering `false`). A named binding left unused (`Err(e) => Vec::new()`) needs judgment and is left to the reviewer. Across 400 crates in a local registry the rule fired fewer than 20 times; an intentional case takes `// smugan-ignore swallowed-error: <reason>`.
+**Known false negatives, by design:** `None`, `false`, numbers, `continue` and a bare `return` pass. In tokio, serde_json and reqwest those were deliberate control flow (a parser returning `None`, a predicate answering `false`). A named binding left unused (`Err(e) => Vec::new()`) needs judgment and is left to the reviewer. An `Err(_)` after a guarded arm of the same match that hands the error on (`Err(e) if !ignore_errors => return Err(e)`, `Err(e) if first.is_none() => first = Some(e)`) passes: it is the other side of that guard, as in cssparser and time. Across 400 crates in a local registry the rule fired fewer than 20 times; an intentional case takes `// smugan-ignore swallowed-error: <reason>`.
 
 ## `fetch-timeout`
 

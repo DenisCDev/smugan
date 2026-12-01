@@ -16,6 +16,43 @@ const ARM_RE = /\bErr\s*\(\s*_\s*\)\s*=>\s*/g;
 // predicate's `false`), never a hidden failure.
 const QUIET_RE = /^(?:|""|\(\s*\)|vec!\[\s*\]|(?:[A-Z][\w]*(?:::<[^>]*>)?::)?(?:new|default)\(\s*\))$/;
 
+// An arm that binds the error under a guard: `Err(e) if !ignore_errors =>`.
+const GUARDED_ARM_RE = /\bErr\s*\(\s*([A-Za-z_]\w*)\s*\)\s*if\b[\s\S]*?=>\s*/g;
+
+/** Index of the `{` that opens the block holding `at`, or -1. @param {string} s @param {number} at */
+function enclosingOpen(s, at) {
+  let depth = 0;
+  for (let i = at - 1; i >= 0; i--) {
+    if (s[i] === '}') depth++;
+    else if (s[i] === '{' && depth-- === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Whether an earlier arm of the same match takes the error under a guard and
+ * hands it on (`return Err(e)`, `first_err = Some(e)`, `errors.push(e)`): the
+ * `Err(_)` is then the deliberate other side of that guard, as in cssparser's
+ * `ignore_errors` and time's first-error-wins. A guard whose arm drops the
+ * error (`Err(e) if retryable(&e) => continue`), even after reading it,
+ * excuses nothing.
+ * @param {string} s @param {number} at
+ */
+function restOfGuardedArm(s, at) {
+  const open = enclosingOpen(s, at);
+  if (open === -1) return false;
+  const arms = s.slice(open + 1, at);
+  for (const g of arms.matchAll(GUARDED_ARM_RE)) {
+    const from = /** @type {number} */ (g.index);
+    if (enclosingOpen(arms, from) !== -1) continue;
+    const body = armBody(arms, from + g[0].length);
+    // Handed on whole: wrapped in Err/Some or given to a method (`.push(e)`).
+    // Reading it (`e.retry_after()`, `debug!("{}", e)`, `drop(e)`) is not.
+    if (body !== null && new RegExp(`(?:\\b(?:Err|Some)|\\.\\w+)\\s*\\(\\s*${g[1]}\\s*\\)`).test(body)) return true;
+  }
+  return false;
+}
+
 /** The arm's body: a braced block, or the expression up to `,` or the closing brace. @param {string} s @param {number} at */
 function armBody(s, at) {
   if (s[at] === '{') {
@@ -55,7 +92,7 @@ export default {
       // A bare `return` leaves the function; that is control flow, not a value.
       if (expr === 'return') continue;
       const answer = expr.replace(/^return\s+/, '').trim();
-      if (!QUIET_RE.test(answer)) continue;
+      if (!QUIET_RE.test(answer) || restOfGuardedArm(stripped, at)) continue;
       violations.push({
         line: lineAt(stripped, at),
         message: `\`Err(_)\` answers with ${answer ? `\`${answer}\`` : 'nothing'} — the failure reads as "no data"; return the error with \`?\`, or log it (\`Err(e) => { tracing::warn!(...); ... }\`) and say why the default is right`,
