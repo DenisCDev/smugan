@@ -136,6 +136,52 @@ test('key shapes are read in source and infrastructure files of any language', (
   assert.equal(ofRule(run('docs/setup.md', `key: ${aws}`), R).length, 0, 'prose is not read');
 });
 
+// Assembled at run time so secret scanners never see a whole key in this file.
+const PEM_HEADER = '-----BEGIN ' + 'PRIVATE KEY-----';
+const PEM_BODY = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ' + 'C7dK3fQ9sLm2pXvR8yT4nW6bZ1aH0cE5gJ7kN3oP9qS2uV';
+
+test('a private key block is flagged however the code holds its body', () => {
+  for (const [path, code] of [
+    ['src/key.ts', `const key = \`${PEM_HEADER}\n${PEM_BODY}\n-----END PRIVATE KEY-----\`;`],
+    ['config/sa.json', `{ "private_key": "${PEM_HEADER}\\n${PEM_BODY}\\n-----END PRIVATE KEY-----\\n" }`],
+    ['src/key.js', `const key = [\n  '${PEM_HEADER}',\n  '${PEM_BODY}',\n].join('\\n');`],
+    ['src/key.rs', `const KEY: &str = "${PEM_HEADER}\\n\\\n    ${PEM_BODY}\\n\\\n    -----END PRIVATE KEY-----";`],
+    ['src/lib.rs', `//! let example_pem = "\\\n//! ${PEM_HEADER}\n//! ${PEM_BODY}\n//! -----END PRIVATE KEY-----`],
+    ['db/seed.sql', `-- ${PEM_HEADER}\n-- ${PEM_BODY}`],
+    // PKCS#1 and SEC1 open with a fixed prefix; a body may hold no digit for a whole line.
+    ['src/rsa.ts', `const key = \`-----BEGIN RSA ` + `PRIVATE KEY-----\nMIIEpAIBAAKCAQEAuuHoCwHmhFbwYVURQbbjhYfbrhIDyZixpBbPRpsFZBeqLwaXbKc\n-----END RSA PRIVATE KEY-----\`;`],
+    ['deploy/id.sh',`cat > id_ed25519 <<'EOF'\n-----BEGIN OPENSSH ` + `PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nEOF`],
+    ['tests/keys.py',`KEY = (\n    b"${PEM_HEADER}\\n"\n    b"${PEM_BODY}\\n"\n)`],
+    ['src/Keys.php', `$key = "${PEM_HEADER}\\n" .\n  "${PEM_BODY}\\n" .`],
+    ['deploy/values.yaml',`tls:\n  key: |\n    ${PEM_HEADER.replace('PRIVATE', 'RSA PRIVATE')}\n    Proc-Type: 4,ENCRYPTED\n    DEK-Info: AES-128-CBC,0F1E2D3C\n\n    ${PEM_BODY}`],
+  ]) {
+    const v = ofRule(run(path, code), R);
+    assert.equal(v.length, 1, path);
+    assert.match(v[0].message, /private key/);
+  }
+});
+
+test('a PEM header that only marks the format, with no key after it, passes', () => {
+  for (const [path, code] of [
+    ['src/sign.ts', `if (privateKey.includes('${PEM_HEADER}')) {\n  const hash = digest(algorithm);`],
+    ['src/sign.ts', `Buffer.from(pem.replace(/${PEM_HEADER}|-----END PRIVATE KEY-----|\\s/g, ''), 'base64')`],
+    ['src/crypt.rs', `&& (!pem_str.starts_with("${PEM_HEADER}")\n    || !pem_str.ends_with("-----END PRIVATE KEY-----"))`],
+    ['src/traits.rs', `/// \`\`\`text\n/// ${PEM_HEADER}\n/// \`\`\``],
+    // Names and paths long enough to pass for a body, after a marker.
+    ['src/Pem.java', `if (pem.contains("${PEM_HEADER}")) {\n    return parsePkcs8EncodedPrivateKeyFromBase64String(pem);\n}`],
+    ['src/load.test.ts', `if (pem.startsWith('${PEM_HEADER}')) {\n  return readFileSync('test/fixtures/crypto/keys/rsa2048/PrivateKey.pem');\n}`],
+    ['src/Pem.kt', `val header = "${PEM_HEADER}"\nreturn MakePrivateKeyLoaderFromEncodedBytesAndFormatName(header)`],
+    // A 64-character digest is no key body: a DER key opens with `M`.
+    ['src/fixtures.ts', `const PEM_HEADER = '${PEM_HEADER}';\nconst FIXTURE_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';`],
+    // An `M` inside a longer run (a lockfile hash) does not start a body.
+    ['src/fixtures.ts', `const PEM_HEADER = '${PEM_HEADER}';\nconst pkg = { integrity: 'sha512-z4PhNX7vuL3xMVChQ1m2AB9Yg5AULVxXcgSpIdNs6c5H0NE8XYXysPDGNKHfuwvY7kxvUdBeoGlODJ6SfaPgQ==' };`],
+    // A truncated fixture: no key a parser would take.
+    ['src/paste.test.ts', `const pem = '${PEM_HEADER}\\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASC\\nAB==\\n-----END PRIVATE KEY-----';`],
+  ]) {
+    assert.equal(ofRule(run(path, code), R).length, 0, code);
+  }
+});
+
 test('a literal assigned to a secret name is flagged in Go and Python too', () => {
   assert.equal(ofRule(run('internal/auth.go', 'apiKey := "a1b2c3d4e5f6g7h8i9j0"'), R).length, 1);
   assert.equal(ofRule(run('app/auth.py', 'API_KEY = "a1b2c3d4e5f6g7h8i9j0"'), R).length, 1);

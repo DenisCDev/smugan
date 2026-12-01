@@ -283,9 +283,24 @@ function leaksDatabasePassword(readings, path) {
   return false;
 }
 
-/** @type {{ re: RegExp, msg: string, decodes?: boolean }[]} */
+// What follows a PEM header when a key is there: the start of its body, or
+// the Proc-Type line of an encrypted one. It is looked for anywhere after the
+// header, whatever joins the lines (`+`, PHP's `.`, `b"…"`, `append(…)`, a
+// margin `|`). Code that only names the format (`pem.includes(header)`,
+// `starts_with(header)`, a doc comment) has none. A DER key (PKCS#1, PKCS#8,
+// SEC1) opens with an ASN.1 SEQUENCE, 0x30, so its base64 opens with `M`; an
+// OpenSSH key with base64 of "openssh-key-v1". PEM wraps at 64 characters and
+// the smallest key (Ed25519) fills a line, so the body runs 60 or more. That
+// prefix and length keep an identifier or a path (`parsePkcs8…`,
+// `keys/rsa2048/…`) from passing for one. A digit would not: PKCS#1 and SEC1
+// open with a fixed prefix that has none.
+const PEM_BODY_RE = /Proc-Type:|(?<![A-Za-z0-9+/])(?=M|b3BlbnNzaC1rZXktdjE)[A-Za-z0-9+/]{60}/;
+// An encrypted key puts Proc-Type, DEK-Info and a blank line before its body.
+const PEM_BODY_LINES = 4;
+
+/** @type {{ re: RegExp, msg: string, decodes?: boolean, body?: RegExp }[]} */
 const KEY_PATTERNS = [
-  { re: /-----BEGIN[A-Z ]*PRIVATE KEY-----/, msg: 'private key block committed to code' },
+  { re: /-----BEGIN[A-Z ]*PRIVATE KEY-----/, msg: 'private key block committed to code', body: PEM_BODY_RE },
   { re: /\bAKIA[0-9A-Z]{16}\b/, msg: 'AWS access key id in code' },
   { re: /\bAIza[0-9A-Za-z_-]{35}\b/, msg: 'Google API key in code' },
   { re: /\bsk-[A-Za-z0-9_-]{20,}\b/, msg: 'OpenAI-style secret key in code' },
@@ -362,9 +377,12 @@ export default {
       }
 
       let keyHit = false;
-      for (const { re, msg, decodes } of KEY_PATTERNS) {
+      for (const { re, msg, decodes, body } of KEY_PATTERNS) {
         const hit = re.exec(line);
         if (!hit) continue;
+        // A `\n` escape glued to the body would otherwise read as its first character.
+        const after = [line.slice(hit.index + hit[0].length), ...lines.slice(i + 1, i + 1 + PEM_BODY_LINES)].join('\n').replace(/\\[nr]/g, ' ');
+        if (body && !body.test(after)) continue;
         // AWS's documented sample key, and an input's placeholder text.
         if (/EXAMPLE/.test(hit[0]) || /\bplaceholder\s*[:=]/i.test(line)) continue;
         // A real one is random bytes; one that decodes to readable words is a documented
