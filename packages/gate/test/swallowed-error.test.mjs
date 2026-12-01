@@ -63,6 +63,15 @@ test('an Err(_) arm answering with a char, byte or multi-line string literal ans
   }
 });
 
+test('an Err(_) arm answering with a one-line string passes unless the string is empty', () => {
+  for (const answer of ['"unknown"', '" "', '"\\""']) {
+    const code = `fn f() -> &'static str { match read() { Ok(v) => v, Err(_) => ${answer}, } }`;
+    assert.equal(ofRule(run('src/a.rs', code), R).length, 0, answer);
+  }
+  const empty = `fn f() -> &'static str { match read() { Ok(v) => v, Err(_) => "", } }`;
+  assert.equal(ofRule(run('src/a.rs', empty), R).length, 1);
+});
+
 test('only Rust files are read', () => {
   assert.equal(ofRule(run('src/a.ts', 'const x = { Err(_) => Vec::new() }'), R).length, 0);
 });
