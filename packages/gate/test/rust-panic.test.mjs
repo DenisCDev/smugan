@@ -57,6 +57,16 @@ test('Rust literals the JS stripper misreads neither hide an unwrap nor invent o
   assert.deepEqual(lines("fn f() -> char { let c = '\\u{1F600}'; let d = '\\''; parse().unwrap() }"), [1]);
 });
 
+test('a nested block comment ends where Rust ends it', () => {
+  const lines = (/** @type {string} */ code) => ofRule(run('src/scan.rs', code), R).map((x) => x.line);
+  // Code commented out together with a comment inside it stays commented out.
+  assert.deepEqual(lines('fn f() {\n  /* old:\n     /* inner */\n     x.unwrap();\n  */\n  ok()\n}'), []);
+  // A quote after the inner comment does not open a string that hides the real code.
+  assert.deepEqual(lines('fn f() {\n  /* a /* b */ it said "use x\n  */\n  let v = y.unwrap();\n  let s = "end";\n}'), [4]);
+  // `/*` inside a string opens no comment.
+  assert.deepEqual(lines('fn f() {\n  let p = "a/*";\n  let v = y.unwrap();\n}'), [3]);
+});
+
 test("a lock's unwrap is the idiom; the same call on a value is not", () => {
   for (const code of [
     'fn f(s: &Mutex<bool>) -> bool { let g = s.lock().unwrap(); *g }',

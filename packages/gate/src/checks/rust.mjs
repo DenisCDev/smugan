@@ -9,29 +9,64 @@ export const RUST_TEST_PATH_RE = /(^|\/)(tests|benches|examples)\/|(?:^|\/|_)tes
 
 // One left-to-right pass, so each token is read where it starts and never
 // inside another (`"use r"` is a string, not the start of a raw one). Groups:
-// 1 comment, 2-3 raw string, 4 string, 5 lifetime; char and byte literals
-// follow without a group of their own.
-const RUST_TOKEN_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(\b[bc]?r(#*)"[\s\S]*?"\3)|((?:\b[bc])?"(?:[^"\\]|\\[\s\S])*")|('[A-Za-z_]\w*\b(?!'))|(?:\bb)?'(?:[^'\\\n]|\\(?:x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]{1,6}\}|[^\n]))'/gu;
+// 1 line comment, 2 block comment opener, 3-4 raw string, 5 string, 6
+// lifetime; char and byte literals follow without a group of their own.
+const RUST_TOKEN_RE = /(\/\/[^\n]*)|(\/\*)|(\b[bc]?r(#*)"[\s\S]*?"\4)|((?:\b[bc])?"(?:[^"\\]|\\[\s\S])*")|('[A-Za-z_]\w*\b(?!'))|(?:\bb)?'(?:[^'\\\n]|\\(?:x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]{1,6}\}|[^\n]))'/gu;
 
 /**
  * Hands the JS stripper only what it reads the same way in Rust. It would take
  * a lifetime ('a) or a byte literal (b'{') for an apostrophe followed by a
  * string, end a string at its first line break, and read the quotes and braces
- * of a raw string (`r#"{"a":1}"#`) as code. Comments and one-line strings stay
- * for it to blank; a one-line string keeps its quotes, which swallowed-error
- * reads (`Err(_) => ""`). Any other literal leaves a `0` in its place: still a
- * value, so `Err(_) => '?'` does not read as an arm that answers nothing.
+ * of a raw string (`r#"{"a":1}"#`) as code. It would also end a block comment
+ * at the first closer, while Rust block comments nest, so code commented out
+ * with a comment inside came back as code. Line comments and one-line strings
+ * stay for it to blank; a one-line string keeps its quotes, which
+ * swallowed-error reads (`Err(_) => ""`). Any other literal leaves a `0` in
+ * its place: still a value, so `Err(_) => '?'` does not read as an arm that
+ * answers nothing.
  * @param {string} code
  */
 export function stripRust(code) {
+  const src = code.replace(/\r\n/g, '\n');
   const blank = (/** @type {string} */ m) => m.replace(/[^\n]/g, ' ');
-  return stripCode(code.replace(/\r\n/g, '\n').replace(RUST_TOKEN_RE, (m, comment, raw, hashes, str, lifetime) => {
-    if (comment || (str && !str.includes('\n'))) return m;
-    if (lifetime) return blank(m);
-    // An empty raw string (`r#""#`) is still the empty value swallowed-error flags.
-    if (raw && raw.endsWith(`r${hashes}""${hashes}`)) return `""${blank(m.slice(2))}`;
-    return `0${blank(m.slice(1))}`;
-  }));
+  let out = '';
+  let done = 0;
+  RUST_TOKEN_RE.lastIndex = 0;
+  for (let m; (m = RUST_TOKEN_RE.exec(src)); ) {
+    const [tok, lineComment, block, raw, hashes, str, lifetime] = m;
+    let end = m.index + tok.length;
+    let kept = tok;
+    if (block) {
+      end = blockCommentEnd(src, m.index);
+      kept = blank(src.slice(m.index, end));
+      RUST_TOKEN_RE.lastIndex = end;
+    } else if (lifetime) {
+      kept = blank(tok);
+    } else if (raw && raw.endsWith(`r${hashes}""${hashes}`)) {
+      // An empty raw string (`r#""#`) is still the empty value swallowed-error flags.
+      kept = `""${blank(tok.slice(2))}`;
+    } else if (!lineComment && !(str && !str.includes('\n'))) {
+      kept = `0${blank(tok.slice(1))}`;
+    }
+    out += src.slice(done, m.index) + kept;
+    done = end;
+  }
+  return stripCode(out + src.slice(done));
+}
+
+/** Index just past the end of the block comment opened at `start`, counting nested ones. @param {string} s @param {number} start */
+function blockCommentEnd(s, start) {
+  let depth = 0;
+  for (let i = start; i < s.length - 1; i++) {
+    if (s[i] === '/' && s[i + 1] === '*') {
+      depth++;
+      i++;
+    } else if (s[i] === '*' && s[i + 1] === '/') {
+      i++;
+      if (--depth === 0) return i + 1;
+    }
+  }
+  return s.length;
 }
 
 /** Index of the `}` closing the `{` at `open`, or the end of the text. @param {string} s @param {number} open */

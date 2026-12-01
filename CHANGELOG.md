@@ -10,6 +10,13 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **The Rust checks end a nested block comment where Rust ends it.** Rust
+  block comments nest, but `rust-panic` and `swallowed-error` ended one at its
+  first `*/`. Code commented out together with a comment inside it came back
+  as code, so a dead `.unwrap()` there was blocked; and a quote in that text
+  opened a string that hid the real code after it, so a new production
+  `.unwrap()` passed. Block comments are now read with their nesting, in the
+  same pass as Rust strings, so `/*` inside a string still opens nothing.
 - **The Rust checks read byte literals and multi-line strings as Rust does.**
   `rust-panic` and `swallowed-error` hand Rust to the JS stripper, which took
   a byte literal (`b'{'`) for an apostrophe, ended a string at its first line
