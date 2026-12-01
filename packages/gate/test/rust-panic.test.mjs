@@ -46,6 +46,17 @@ test('a raw string with quotes and braces does not hide where the test module en
   assert.deepEqual(v.map((x) => x.line), [7]);
 });
 
+test('Rust literals the JS stripper misreads neither hide an unwrap nor invent one', () => {
+  const lines = (/** @type {string} */ code) => ofRule(run('src/scan.rs', code), R).map((x) => x.line);
+  // A byte literal brace must not keep the test module open to the end of the file.
+  assert.deepEqual(lines("#[cfg(test)]\nmod tests {\n  fn t() { let c = b'{'; }\n}\nfn prod() { x.unwrap(); }"), [5]);
+  // `r"` closing a string is not a raw string swallowing the code after it.
+  assert.deepEqual(lines('fn f() {\n  let a = "use r";\n  let v = x.unwrap();\n  let t = "b";\n}'), [3]);
+  // A string spanning lines is still a string on its second line.
+  assert.deepEqual(lines('const HELP: &str = "usage:\n  never call x.unwrap() here\n";\nfn f() {}'), []);
+  assert.deepEqual(lines("fn f() -> char { let c = '\\u{1F600}'; let d = '\\''; parse().unwrap() }"), [1]);
+});
+
 test("a lock's unwrap is the idiom; the same call on a value is not", () => {
   for (const code of [
     'fn f(s: &Mutex<bool>) -> bool { let g = s.lock().unwrap(); *g }',
