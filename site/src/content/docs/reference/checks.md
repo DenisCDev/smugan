@@ -551,7 +551,7 @@ Source: [`checks/rust-panic.mjs`](https://github.com/DenisCDev/smugan/blob/main/
 
 **Flags** in Rust a `.unwrap()` and the stub macros `todo!()` and `unimplemented!()`. The first panics with no reason when the value is an error; the stubs compile and panic only when the path runs. Cloudflare's outage of 18 November 2025 was a `Result::unwrap()` in a new proxy.
 
-**Scope:** `.rs` files, excluding `tests/`, `benches/`, `examples/`, test module files (`tests.rs`, `*_tests.rs`, `test_*.rs`, `tests_*.rs`), `build.rs` and inline `#[cfg(test)]` modules. A lock's `.lock()`, `.read()` or `.write()` followed by `.unwrap()` passes: it panics only on a poisoned lock. Like every rule, only what a write adds blocks; across three popular repositories with Rust, 42 existing unwraps in production code.
+**Scope:** `.rs` files, excluding `tests/`, `benches/`, `examples/`, test module files (`tests.rs`, `*_tests.rs`, `test_*.rs`, `tests_*.rs`), `build.rs` and inline modules compiled only for tests (`#[cfg(test)]`, `#[cfg(all(test, ...))]`). A lock's `.lock()`, `.read()` or `.write()` followed by `.unwrap()` passes: it panics only on a poisoned lock. Like every rule, only what a write adds blocks; across three popular repositories with Rust, 42 existing unwraps in production code.
 
 ```rust
 let text = fs::read_to_string(path).unwrap();          // flagged
@@ -565,7 +565,7 @@ Source: [`checks/swallowed-error.mjs`](https://github.com/DenisCDev/smugan/blob/
 
 **Flags** a Rust match arm that discards the error (`Err(_)`) and answers with nothing or an empty value: `{}`, `()`, `""`, `vec![]`, `Vec::new()`, `String::new()`, `Default::default()` or another `Type::new()`/`Type::default()`, with or without `return`. The caller cannot tell the failure from real empty data.
 
-**Scope:** `.rs` files, excluding `tests/`, `benches/`, `examples/`, test module files (`tests.rs`, `*_tests.rs`, `test_*.rs`), `build.rs` and inline `#[cfg(test)]` modules.
+**Scope:** `.rs` files, excluding `tests/`, `benches/`, `examples/`, test module files (`tests.rs`, `*_tests.rs`, `test_*.rs`), `build.rs` and inline modules compiled only for tests (`#[cfg(test)]`, `#[cfg(all(test, ...))]`).
 
 ```rust
 Err(_) => Vec::new(),                                  // flagged

@@ -80,18 +80,50 @@ export function closingBrace(s, open) {
 }
 
 /**
- * Whether an offset sits inside an inline #[cfg(test)] module. A
- * `#[cfg(test)] mod tests;` or `use` near the top says nothing about the rest.
+ * Whether an offset sits inside an inline module compiled only for tests:
+ * `#[cfg(test)]`, or `#[cfg(all(test, ...))]` such as `all(test, not(miri))`.
+ * A `#[cfg(test)] mod tests;` or `use` near the top says nothing about the rest.
  * @param {string} stripped @returns {(at: number) => boolean}
  */
 export function inTestModule(stripped) {
   /** @type {[number, number][]} */
   const spans = [];
-  for (const t of stripped.matchAll(/#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/g)) {
+  for (const t of stripped.matchAll(/((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/g)) {
+    // Stacked attributes all have to hold, so one cfg that needs `test` is enough.
+    if (![...t[1].matchAll(/#\[\s*cfg\s*\(([^\]]*)\)\s*\]/g)].some((c) => requiresTest(c[1]))) continue;
     const open = /** @type {number} */ (t.index) + t[0].length - 1;
     spans.push([open, closingBrace(stripped, open)]);
   }
   return (at) => spans.some(([from, to]) => at > from && at < to);
+}
+
+/**
+ * Whether a cfg predicate holds only in a test build. `any(test, x)` and
+ * `not(...)` can also hold in a release build, so they stay production code.
+ * @param {string} predicate @returns {boolean}
+ */
+function requiresTest(predicate) {
+  const p = predicate.trim();
+  if (p === 'test') return true;
+  const all = /^all\s*\(([\s\S]*)\)$/.exec(p);
+  return all !== null && topLevelArgs(all[1]).some(requiresTest);
+}
+
+/** The comma-separated arguments of a cfg list, nested lists kept whole. @param {string} s */
+function topLevelArgs(s) {
+  const args = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') depth--;
+    else if (s[i] === ',' && depth === 0) {
+      args.push(s.slice(from, i));
+      from = i + 1;
+    }
+  }
+  args.push(s.slice(from));
+  return args;
 }
 
 /** @param {string} stripped @param {number} at */
