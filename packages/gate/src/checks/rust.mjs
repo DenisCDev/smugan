@@ -81,8 +81,9 @@ export function closingBrace(s, open) {
 
 // An item with a body: a module, a function, an impl block or a macro_rules!.
 // A signature never crosses a `}`: in a macro template (`fn t() $body`) the
-// next `{` belongs to the production item after the macro.
-const ITEM_RE = /((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\w+|(?:(?:const|async|unsafe)\s+)*fn\s+\w+[^{;}]*|(?:unsafe\s+)?impl\b[^{;}]*|macro_rules!\s*\w+)\s*\{/g;
+// next `{` belongs to the production item after the macro. A name can be a
+// metavariable (`fn $name()`), as in macros that generate one test per case.
+const ITEM_RE = /((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\$?\w+|(?:(?:const|async|unsafe)\s+)*fn\s+\$?\w+[^{;}]*|(?:unsafe\s+)?impl\b[^{;}]*|macro_rules!\s*\w+)\s*\{/g;
 // `#[test]`, `#[tokio::test]`, `#[tokio::test(flavor = "multi_thread")]`.
 const TEST_ATTR_RE = /#\[\s*(?:\w+\s*::\s*)*test\s*(?:\(|\])/;
 
