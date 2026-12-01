@@ -298,12 +298,14 @@ const PEM_BODY_RE = /Proc-Type:|(?<![A-Za-z0-9+/])(?=M|b3BlbnNzaC1rZXktdjE)[A-Za
 // An encrypted key puts Proc-Type, DEK-Info and a blank line before its body.
 const PEM_BODY_LINES = 4;
 
-/** @type {{ re: RegExp, msg: string, decodes?: boolean, body?: RegExp }[]} */
+/** @type {{ re: RegExp, msg: string, decodes?: boolean, body?: RegExp, notFollowedBy?: RegExp }[]} */
 const KEY_PATTERNS = [
   { re: /-----BEGIN[A-Z ]*PRIVATE KEY-----/, msg: 'private key block committed to code', body: PEM_BODY_RE },
   { re: /\bAKIA[0-9A-Z]{16}\b/, msg: 'AWS access key id in code' },
   { re: /\bAIza[0-9A-Za-z_-]{35}\b/, msg: 'Google API key in code' },
-  { re: /\bsk-[A-Za-z0-9_-]{20,}\b/, msg: 'OpenAI-style secret key in code' },
+  // OpenSSH names its security-key certificate algorithms sk-…-cert-v01@openssh.com.
+  // Only that domain: a key before any other @ is URL userinfo, and still a leak.
+  { re: /\bsk-[A-Za-z0-9_-]{20,}\b/, msg: 'OpenAI-style secret key in code', notFollowedBy: /^@openssh\.com\b/ },
   { re: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, msg: 'GitHub token in code' },
   { re: /\bgithub_pat_\w{60,}/, msg: 'GitHub fine-grained token in code' },
   // Real Slack tokens carry 10–13 digit team and user ids (configuration tokens a
@@ -377,8 +379,12 @@ export default {
       }
 
       let keyHit = false;
-      for (const { re, msg, decodes, body } of KEY_PATTERNS) {
-        const hit = re.exec(line);
+      for (const { re, msg, decodes, body, notFollowedBy } of KEY_PATTERNS) {
+        let hit = re.exec(line);
+        // The first match may be a name the pattern excuses; a key later on the line is not.
+        if (hit && notFollowedBy) {
+          hit = [...line.matchAll(new RegExp(re, 'g'))].find((m) => !notFollowedBy.test(line.slice(m.index + m[0].length))) ?? null;
+        }
         if (!hit) continue;
         // A `\n` escape glued to the body would otherwise read as its first character.
         const after = [line.slice(hit.index + hit[0].length), ...lines.slice(i + 1, i + 1 + PEM_BODY_LINES)].join('\n').replace(/\\[nr]/g, ' ');

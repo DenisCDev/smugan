@@ -399,7 +399,7 @@ Fonte: [`checks/secrets.mjs`](https://github.com/DenisCDev/smugan/blob/main/pack
   - blocos de chave privada;
   - ids de access key da AWS;
   - chaves de API do Google;
-  - chaves secretas `sk-…`;
+  - chaves secretas `sk-…`, menos os nomes de algoritmo do OpenSSH (`sk-…@openssh.com`);
   - tokens clássicos e fine-grained do GitHub;
   - tokens do Slack com ids de tamanho real;
   - chaves `sk_`/`rk_` do Stripe;
