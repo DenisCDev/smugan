@@ -7,18 +7,31 @@ import { stripCode } from '../strip.mjs';
 // declared by `#[cfg(test)] mod tests;` in the parent, or deno's `tests_full.rs`).
 export const RUST_TEST_PATH_RE = /(^|\/)(tests|benches|examples)\/|(?:^|\/|_)tests?\.rs$|(?:^|\/)tests?_\w+\.rs$|(^|\/)build\.rs$/;
 
+// One left-to-right pass, so each token is read where it starts and never
+// inside another (`"use r"` is a string, not the start of a raw one). Groups:
+// 1 comment, 2-3 raw string, 4 string, 5 lifetime; char and byte literals
+// follow without a group of their own.
+const RUST_TOKEN_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(\b[bc]?r(#*)"[\s\S]*?"\3)|((?:\b[bc])?"(?:[^"\\]|\\[\s\S])*")|('[A-Za-z_]\w*\b(?!'))|(?:\bb)?'(?:[^'\\\n]|\\(?:x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f]{1,6}\}|[^\n]))'/gu;
+
 /**
- * Lifetimes ('a) are not char literals; the JS stripper would read one as the
- * start of a string and blank real code up to the next quote.
+ * Hands the JS stripper only what it reads the same way in Rust. It would take
+ * a lifetime ('a) or a byte literal (b'{') for an apostrophe followed by a
+ * string, end a string at its first line break, and read the quotes and braces
+ * of a raw string (`r#"{"a":1}"#`) as code. Comments and one-line strings stay
+ * for it to blank; a one-line string keeps its quotes, which swallowed-error
+ * reads (`Err(_) => ""`). Any other literal leaves a `0` in its place: still a
+ * value, so `Err(_) => '?'` does not read as an arm that answers nothing.
  * @param {string} code
  */
 export function stripRust(code) {
   const blank = (/** @type {string} */ m) => m.replace(/[^\n]/g, ' ');
-  return stripCode(code.replace(/\r\n/g, '\n')
-    // Raw strings (`r#"{"a":1}"#`) have no escapes, and their quotes and
-    // braces would read as code to the JS stripper.
-    .replace(/\bb?r(#*)"[\s\S]*?"\1/g, blank)
-    .replace(/'([A-Za-z_]\w*)\b(?!')/g, blank));
+  return stripCode(code.replace(/\r\n/g, '\n').replace(RUST_TOKEN_RE, (m, comment, raw, hashes, str, lifetime) => {
+    if (comment || (str && !str.includes('\n'))) return m;
+    if (lifetime) return blank(m);
+    // An empty raw string (`r#""#`) is still the empty value swallowed-error flags.
+    if (raw && raw.endsWith(`r${hashes}""${hashes}`)) return `""${blank(m.slice(2))}`;
+    return `0${blank(m.slice(1))}`;
+  }));
 }
 
 /** Index of the `}` closing the `{` at `open`, or the end of the text. @param {string} s @param {number} open */

@@ -52,6 +52,17 @@ test('a lifetime does not hide the code after it', () => {
   assert.equal(v[0].line, 2);
 });
 
+test('an Err(_) arm answering with a char, byte or multi-line string literal answers a value', () => {
+  for (const answer of ["'?'", "b'0'", '"could not\n read"', 'r"none"']) {
+    const code = `fn f() -> T { match read() { Ok(v) => v, Err(_) => ${answer}, } }`;
+    assert.equal(ofRule(run('src/a.rs', code), R).length, 0, answer);
+  }
+  for (const empty of ['r""', 'r#""#', 'br""']) {
+    const code = `fn f() -> T { match read() { Ok(v) => v, Err(_) => ${empty}, } }`;
+    assert.equal(ofRule(run('src/a.rs', code), R).length, 1, empty);
+  }
+});
+
 test('only Rust files are read', () => {
   assert.equal(ofRule(run('src/a.ts', 'const x = { Err(_) => Vec::new() }'), R).length, 0);
 });
