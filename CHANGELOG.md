@@ -10,6 +10,13 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`swallowed-error` lets an `Err(_)` through when a guarded arm of the
+  same match already hands the error on.** In `Err(e) if !ignore_errors =>
+  return Err(e), Err(_) => {}` (cssparser, schemars) or `Err(e) if
+  first.is_none() => first = Some(e), Err(_) => {}` (time), the empty arm is
+  the deliberate other side of the guard, and it was blocked as a swallowed
+  error. A guarded arm that drops the error too (`Err(e) if retryable(&e) =>
+  continue`) still leaves the `Err(_)` flagged.
 - **`secrets` flags a private key only when its body is there.** Any line
   holding a `-----BEGIN … PRIVATE KEY-----` header was blocked, so code that
   only names the format (`pem.includes(header)`, a `replace` that strips the
