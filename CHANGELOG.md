@@ -10,6 +10,14 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **The Rust checks skip functions and impl blocks compiled only for
+  tests.** `rust-panic` and `swallowed-error` skipped only whole test modules,
+  so an `.unwrap()` in a test helper gated on its own
+  (`#[cfg(test)] fn new_for_test()`, `#[cfg(test)] impl Arbitrary for T`) or
+  in a `#[test]` function outside a test module was blocked as production
+  code. A function, impl block or `macro_rules!` under a `cfg` that holds only
+  in a test build, and any `#[test]` or `#[tokio::test]` function, now count
+  as test code.
 - **The Rust checks treat a module compiled only for tests as a test
   module.** `rust-panic` and `swallowed-error` skipped an inline module only
   under the exact `#[cfg(test)]`, so a test module gated as

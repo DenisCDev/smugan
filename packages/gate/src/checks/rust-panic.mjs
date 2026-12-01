@@ -7,7 +7,7 @@
 // unwraps never block. `.expect("...")` passes: it states the invariant, which is what a
 // reviewer needs. `todo!()`/`unimplemented!()` compile and panic only when the
 // path runs, the shape of a feature left unwired.
-import { inTestModule, lineAt, RUST_TEST_PATH_RE, stripRust } from './rust.mjs';
+import { inTestCode, lineAt, RUST_TEST_PATH_RE, stripRust } from './rust.mjs';
 
 const PATTERNS = [
   {
@@ -31,7 +31,7 @@ export default {
   /** @param {{ content: string }} ctx */
   run({ content }) {
     const stripped = stripRust(content);
-    const isTest = inTestModule(stripped);
+    const isTest = inTestCode(stripped);
     /** @type {{ line: number, message: string }[]} */
     const violations = [];
     for (const { re, message } of PATTERNS) {

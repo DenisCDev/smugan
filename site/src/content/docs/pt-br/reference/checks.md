@@ -551,7 +551,7 @@ Fonte: [`checks/rust-panic.mjs`](https://github.com/DenisCDev/smugan/blob/main/p
 
 **Sinaliza** em Rust um `.unwrap()` e as macros de esboço `todo!()` e `unimplemented!()`. O primeiro entra em pânico sem motivo quando o valor é um erro; os esboços compilam e só entram em pânico quando o caminho roda. A queda da Cloudflare em 18 de novembro de 2025 foi um `Result::unwrap()` num proxy novo.
 
-**Escopo:** arquivos `.rs`, exceto `tests/`, `benches/`, `examples/`, arquivos de módulo de teste (`tests.rs`, `*_tests.rs`, `test_*.rs`, `tests_*.rs`), `build.rs` e módulos inline compilados só em teste (`#[cfg(test)]`, `#[cfg(all(test, ...))]`). O `.unwrap()` depois de `.lock()`, `.read()` ou `.write()` de uma trava passa: ele só entra em pânico com a trava envenenada. Como toda regra, só bloqueia o que a escrita acrescenta; em três repositórios populares com Rust, havia 42 unwraps em código de produção.
+**Escopo:** arquivos `.rs`, exceto `tests/`, `benches/`, `examples/`, arquivos de módulo de teste (`tests.rs`, `*_tests.rs`, `test_*.rs`, `tests_*.rs`), `build.rs` e módulos, funções e blocos `impl` inline compilados só em teste (`#[cfg(test)]`, `#[cfg(all(test, ...))]`, `#[test]`). O `.unwrap()` depois de `.lock()`, `.read()` ou `.write()` de uma trava passa: ele só entra em pânico com a trava envenenada. Como toda regra, só bloqueia o que a escrita acrescenta; em três repositórios populares com Rust, havia 42 unwraps em código de produção.
 
 ```rust
 let text = fs::read_to_string(path).unwrap();          // flagged
@@ -565,7 +565,7 @@ Fonte: [`checks/swallowed-error.mjs`](https://github.com/DenisCDev/smugan/blob/m
 
 **Sinaliza** um braço de `match` em Rust que descarta o erro (`Err(_)`) e responde com nada ou com um valor vazio: `{}`, `()`, `""`, `vec![]`, `Vec::new()`, `String::new()`, `Default::default()` ou outro `Tipo::new()`/`Tipo::default()`, com ou sem `return`. Quem chama não consegue distinguir a falha de um dado realmente vazio.
 
-**Escopo:** arquivos `.rs`, exceto `tests/`, `benches/`, `examples/`, arquivos de módulo de teste (`tests.rs`, `*_tests.rs`, `test_*.rs`), `build.rs` e módulos inline compilados só em teste (`#[cfg(test)]`, `#[cfg(all(test, ...))]`).
+**Escopo:** arquivos `.rs`, exceto `tests/`, `benches/`, `examples/`, arquivos de módulo de teste (`tests.rs`, `*_tests.rs`, `test_*.rs`), `build.rs` e módulos, funções e blocos `impl` inline compilados só em teste (`#[cfg(test)]`, `#[cfg(all(test, ...))]`, `#[test]`).
 
 ```rust
 Err(_) => Vec::new(),                                  // flagged

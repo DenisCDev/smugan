@@ -56,6 +56,27 @@ test('a module whose cfg needs `test` is a test module; one that a release build
   }
 });
 
+test('a function or impl block compiled only for tests may unwrap; the code after it may not', () => {
+  const lines = (/** @type {string} */ code) => ofRule(run('src/index.rs', code), R).map((x) => x.line);
+  const after = '\nfn prod() -> u8 { parse().unwrap() }';
+  for (const item of [
+    '#[cfg(test)]\npub(crate) fn for_test(n: usize) -> Index { Index::new(n).unwrap() }',
+    '#[cfg(test)]\nimpl quickcheck::Arbitrary for Index {\n  fn arbitrary(g: &mut Gen) -> Index { Index::new(g.size()).unwrap() }\n}',
+    '#[cfg(all(test, not(miri)))]\nasync fn seed() { db().await.unwrap(); }',
+    '#[cfg(any(test, fuzzing))]\nmod list {\n  #[test]\n  fn drain() { pop().unwrap(); }\n}',
+    '#[tokio::test(flavor = "multi_thread")]\nasync fn serves() { get().await.unwrap(); }',
+    '#[cfg(test)]\nmacro_rules! fixture { () => { load().unwrap() }; }',
+    // A test fn in a macro template has no body of its own to span.
+    'macro_rules! gen { ($b:block) => {\n  #[test]\n  fn t() $b\n} }',
+  ]) {
+    assert.deepEqual(lines(item + after), [item.split('\n').length + 1], item);
+  }
+  // A cfg that a release build also compiles, or any other attribute, keeps the item production code.
+  for (const attrs of ['#[cfg(not(test))]', '#[cfg(any(test, feature = "testing"))]', '#[inline]', '#[cfg_attr(test, allow(dead_code))]']) {
+    assert.deepEqual(lines(`${attrs}\nfn f() -> u8 { parse().unwrap() }`), [2], attrs);
+  }
+});
+
 test('a raw string with quotes and braces does not hide where the test module ends', () => {
   const code = 'fn f() {}\n#[cfg(test)]\nmod tests {\n  #[test]\n  fn t() { scan(&[br#"{"error":{"m":"\\"x\\""}}"#]).unwrap(); }\n}\nfn g() -> u8 { parse().unwrap() }';
   const v = ofRule(run('src/scan.rs', code), R);
