@@ -39,6 +39,32 @@ test('test fixtures and documented examples shaped like those tokens pass', () =
   }
 });
 
+test("OpenSSH's security-key algorithm names are not OpenAI keys, and a key before any other @ still is", () => {
+  // As Go's x/crypto/ssh/certs.go and SSH clients in TypeScript write them.
+  for (const [path, code] of [
+    ['ssh/certs.go', '\tCertAlgoSKECDSA256v01  = "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com"'],
+    ['ssh/certs.go', '\tCertAlgoSKED25519v01   = "sk-ssh-ed25519-cert-v01@openssh.com"'],
+    ['src/ssh-key-utils.ts', "const algos = ['sk-ssh-ed25519-cert-v01@openssh.com'];"],
+  ]) {
+    assert.equal(ofRule(run(path, code), R).length, 0, code);
+  }
+  const key = 'sk-' + 'proj-Q8zR7tN2lP0vX4kS9wM3aB6c';
+  for (const code of [
+    `const k = "${key}";`,
+    `fetch(url, { headers: { auth: "${key}" } }); // owner@example.com`,
+    `const base = "https://${key}@gateway.example.com/v1";`,
+    `const base = "https://user:${key}@llm-proxy.internal/v1";`,
+    `const algos = ["sk-ssh-ed25519-cert-v01@openssh.com"], key = "${key}";`,
+  ]) {
+    const v = ofRule(run('src/a.ts', code), R);
+    assert.equal(v.length, 1, code);
+    assert.match(v[0].message, /OpenAI/);
+  }
+  const started = performance.now();
+  run('dist/bundle.js', `const s = "${'sk-'.repeat(32000)}@x";`);
+  assert.ok(performance.now() - started < 1000, 'one long run of key characters is read in linear time');
+});
+
 test('a webhook secret made of random bytes is flagged whatever bytes it holds', () => {
   // 0x3c and 0x3e decode to < and >, which a placeholder check on decoded text would mistake for markup.
   const secret = 'whsec_' + Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 37 + 0x3c) % 256)).toString('base64');

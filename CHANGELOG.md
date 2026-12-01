@@ -10,6 +10,14 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`secrets` no longer reads OpenSSH's security-key certificate algorithm
+  names as OpenAI keys.** `sk-ecdsa-sha2-nistp256-cert-v01@openssh.com` and
+  `sk-ssh-ed25519-cert-v01@openssh.com`, as Go's `x/crypto/ssh` and SSH
+  tools in Go, TypeScript and Python write them, were blocked. Only the
+  `@openssh.com` suffix is excused: a key used as URL credentials
+  (`https://sk-…@host`) or written after one of those names on the same line
+  is still flagged.
+
 - **`swallowed-error` lets an `Err(_)` through when a guarded arm of the
   same match already hands the error on.** In `Err(e) if !ignore_errors =>
   return Err(e), Err(_) => {}` (cssparser, schemars) or `Err(e) if
