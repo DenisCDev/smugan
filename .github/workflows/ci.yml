@@ -8,6 +8,7 @@ on:
 jobs:
   gate:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -23,8 +24,10 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: context parser dependencies
         run: npm ci --ignore-scripts
+      # A timed-out test is only marked cancelled: a child it left running keeps
+      # the run alive, so --test-force-exit is what ends it with the test named.
       - name: tests
-        run: node --test
+        run: node --test --test-timeout=120000 --test-force-exit
       - name: typecheck (strict checkJs)
         run: |
           npm i --no-save --ignore-scripts --silent typescript@5.7.3 @types/node@${{ matrix.node }}
@@ -35,12 +38,13 @@ jobs:
         run: node packages/gate/bin/smugan.mjs check
       - name: rule evals pipeline (fake claude, no tokens)
         working-directory: .
-        run: node --test evals/test/run.test.mjs
+        run: node --test --test-timeout=120000 --test-force-exit evals/test/run.test.mjs
 
   # The adapters run the real engine from this checkout, so a gate change that
   # breaks a host shows up here instead of on someone's machine.
   adapters:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +63,7 @@ jobs:
         working-directory: packages/gate
         run: npm ci --ignore-scripts
       - name: tests
-        run: node --test
+        run: node --test --test-timeout=120000 --test-force-exit
       # The root dogfood does not descend into the adapters, so they check
       # themselves here — the same standard the engine holds everyone else to.
       - name: dogfood — the gate checks the adapter's own sources
