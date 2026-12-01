@@ -1,6 +1,6 @@
 // @ts-check
 // What the Rust checks share: stripping that knows lifetimes, the paths that
-// hold only tests, and the spans of inline #[cfg(test)] modules.
+// hold only tests, and the spans of inline items compiled only for tests.
 import { stripCode } from '../strip.mjs';
 
 // Test modules also live as their own files next to the code (`src/http/tests.rs`,
@@ -79,18 +79,30 @@ export function closingBrace(s, open) {
   return s.length;
 }
 
+// An item with a body: a module, a function, an impl block or a macro_rules!.
+// A signature never crosses a `}`: in a macro template (`fn t() $body`) the
+// next `{` belongs to the production item after the macro.
+const ITEM_RE = /((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?(?:mod\s+\w+|(?:(?:const|async|unsafe)\s+)*fn\s+\w+[^{;}]*|(?:unsafe\s+)?impl\b[^{;}]*|macro_rules!\s*\w+)\s*\{/g;
+// `#[test]`, `#[tokio::test]`, `#[tokio::test(flavor = "multi_thread")]`.
+const TEST_ATTR_RE = /#\[\s*(?:\w+\s*::\s*)*test\s*(?:\(|\])/;
+
 /**
- * Whether an offset sits inside an inline module compiled only for tests:
- * `#[cfg(test)]`, or `#[cfg(all(test, ...))]` such as `all(test, not(miri))`.
+ * Whether an offset sits inside an item compiled only for tests: a module,
+ * function, impl block or macro under `#[cfg(test)]` or `#[cfg(all(test, ...))]`
+ * such as `all(test, not(miri))`, or a `#[test]` function. Test helpers often
+ * sit next to the code they build (`#[cfg(test)] fn new_for_test()`,
+ * `#[cfg(test)] impl Arbitrary for T`), and a `#[test]` can sit in a module
+ * that fuzzing builds also compile (`#[cfg(any(test, fuzzing))]`).
  * A `#[cfg(test)] mod tests;` or `use` near the top says nothing about the rest.
  * @param {string} stripped @returns {(at: number) => boolean}
  */
-export function inTestModule(stripped) {
+export function inTestCode(stripped) {
   /** @type {[number, number][]} */
   const spans = [];
-  for (const t of stripped.matchAll(/((?:#\[[^\]]*\]\s*)+)(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/g)) {
+  for (const t of stripped.matchAll(ITEM_RE)) {
     // Stacked attributes all have to hold, so one cfg that needs `test` is enough.
-    if (![...t[1].matchAll(/#\[\s*cfg\s*\(([^\]]*)\)\s*\]/g)].some((c) => requiresTest(c[1]))) continue;
+    const testOnly = TEST_ATTR_RE.test(t[1]) || [...t[1].matchAll(/#\[\s*cfg\s*\(([^\]]*)\)\s*\]/g)].some((c) => requiresTest(c[1]));
+    if (!testOnly) continue;
     const open = /** @type {number} */ (t.index) + t[0].length - 1;
     spans.push([open, closingBrace(stripped, open)]);
   }

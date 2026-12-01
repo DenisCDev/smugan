@@ -6,7 +6,7 @@
 // read). Only the discarded binding counts: `Err(e) => { log(e); ... }` is
 // handled, and a named binding left unused is critic territory (precision >
 // recall), as in empty-catch.
-import { closingBrace, inTestModule, lineAt, RUST_TEST_PATH_RE, stripRust } from './rust.mjs';
+import { closingBrace, inTestCode, lineAt, RUST_TEST_PATH_RE, stripRust } from './rust.mjs';
 
 const ARM_RE = /\bErr\s*\(\s*_\s*\)\s*=>\s*/g;
 // What the arm answers with, once braces, `return` and `;` are peeled off:
@@ -43,7 +43,7 @@ export default {
   /** @param {{ content: string }} ctx */
   run({ content }) {
     const stripped = stripRust(content);
-    const isTest = inTestModule(stripped);
+    const isTest = inTestCode(stripped);
     /** @type {{ line: number, message: string }[]} */
     const violations = [];
     for (const m of stripped.matchAll(ARM_RE)) {
