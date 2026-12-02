@@ -53,6 +53,40 @@ function restOfGuardedArm(s, at) {
   return false;
 }
 
+/**
+ * Whether the match holding `at` reads a borrow of a named Result that the
+ * function body then hands on whole, unconditionally (`match &result { … }
+ * result`, `result?`, `return result`): an arm that answers with nothing then
+ * leaves the error with the function's caller. A borrowed temporary
+ * (`match &fs::write(..)`), a binding never handed on, one converted
+ * (`result.ok()`), shadowed or reassigned, handed on only inside a branch or
+ * closure, or by a block that is not a function body (a spawned task, a
+ * `let _ = { … }`) drops the error on some path, so it stays flagged.
+ * @param {string} s @param {number} at
+ */
+function matchesBorrow(s, at) {
+  const open = enclosingOpen(s, at);
+  if (open === -1) return false;
+  const m = /\bmatch\s+&\s*(?:mut\s+)?([A-Za-z_]\w*)\s*$/.exec(s.slice(0, open));
+  if (!m) return false;
+  const block = enclosingOpen(s, m.index);
+  if (block === -1 || !/\bfn\b[^{};]*$/.test(s.slice(0, block))) return false;
+  const name = m[1];
+  const rest = s.slice(open, closingBrace(s, block) + 1);
+  // A later `let name = …` or `name = …` drops the borrowed Result.
+  if (new RegExp(String.raw`(?<![.\w])${name}\s*=(?![=>])`).test(rest)) return false;
+  // Only the block's own level counts: every nested `{ … }` (the match's arms,
+  // a branch, a closure body) is emptied first.
+  let level = '';
+  let depth = 0;
+  for (const c of rest.slice(0, -1)) {
+    if (c === '{' && depth++ === 0) level += '{';
+    else if (c === '}' && --depth === 0) level += '}';
+    else if (depth === 0) level += c;
+  }
+  return new RegExp(String.raw`(?:\breturn\s+${name}\s*;|(?<![.\w])${name}\s*\?|[;}]\s*${name}\s*$)`).test(level);
+}
+
 /** The arm's body: a braced block, or the expression up to `,` or the closing brace. @param {string} s @param {number} at */
 function armBody(s, at) {
   if (s[at] === '{') {
@@ -93,6 +127,7 @@ export default {
       if (expr === 'return') continue;
       const answer = expr.replace(/^return\s+/, '').trim();
       if (!QUIET_RE.test(answer) || restOfGuardedArm(stripped, at)) continue;
+      if (/^(?:|\(\s*\))$/.test(answer) && matchesBorrow(stripped, at)) continue;
       violations.push({
         line: lineAt(stripped, at),
         message: `\`Err(_)\` answers with ${answer ? `\`${answer}\`` : 'nothing'} — the failure reads as "no data"; return the error with \`?\`, or log it (\`Err(e) => { tracing::warn!(...); ... }\`) and say why the default is right`,

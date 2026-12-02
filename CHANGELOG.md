@@ -10,6 +10,18 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`swallowed-error` no longer flags an empty `Err(_)` arm in a match on a
+  borrow.** In `match &result { Ok(_) => after(), Err(_) => {} }` followed by
+  `result` (or `?` on it), the match only adds a side effect on success; the
+  error stays with its owner and still reaches the caller, yet the arm was
+  blocked as a swallowed error. The function body must hand the borrowed name
+  on whole after the match, at its own level: as its tail value, with `?` or
+  with `return`. A borrowed temporary (`match &fs::write(..)`), a binding
+  never handed on, handed on only inside a branch, a closure or a block that
+  is not a function body (a spawned task, `let _ = { … }`), converted
+  (`result.ok()`, `result.unwrap_or_default()`), shadowed or reassigned, a
+  borrow answered with an empty value (`Err(_) => Vec::new()`) and an owned
+  `match result { ... Err(_) => {} }` are still flagged.
 - **`fixed-wait` catches a long wait whose length is built from
   constants.** `setTimeout(settle, (IDLE_SECONDS + 5) * 1000)` passed,
   because only a literal duration counted. The smallest value the expression
