@@ -645,7 +645,7 @@ Source: [`checks/fixed-wait.mjs`](https://github.com/DenisCDev/smugan/blob/main/
 **Flags** a fixed pause in a test. It is either too short on a slow machine, and the test flakes, or too long everywhere else, and every run pays for it. Waiting on asynchronous work is 45% of flaky UI tests (Romano et al., ICSE 2021).
 
 - `waitForTimeout(…)` and `browser.pause(…)`, whatever the length.
-- `sleep(n)`, or a `setTimeout` used as a pause, when `n` is a literal of 1000 ms or more: `new Promise((r) => setTimeout(r, n))`, and `await setTimeout(n)` from `node:timers/promises`.
+- `sleep(n)` or `new Promise((r) => setTimeout(r, n))`, when `n` is 1000 ms or more by its text alone: a literal, or a sum or product of literals and names counting each name as 0 (`(IDLE_SECONDS + 5) * 1000` is at least 5000 ms). `await setTimeout(n)` from `node:timers/promises` counts when `n` is a literal of 1000 ms or more.
 
 The message asks to wait for the condition instead: a locator or event (`await expect(locator).toBeVisible()`, `page.waitForResponse`), or polling with a deadline.
 
@@ -682,7 +682,7 @@ await expect(page.getByText("Pago")).toBeVisible();
 **Known false negatives:**
 
 - A pause through a helper with another name (`await delay(3000)`) or Cypress's `cy.wait(2000)`: only `waitForTimeout`, `browser.pause`, `sleep` and `setTimeout` are matched.
-- A length held in a named constant (`sleep(WAIT_MS)`), read like any variable.
+- A length held in a named constant (`sleep(WAIT_MS)`, `sleep(WAIT_S * 1000)`), read like any variable as 0.
 - A short pause in a loop that only mentions a deadline-like name in passing (`page.goto(url, { timeout: 5000 })`) counts as polling.
 - Test files outside the scope, such as an `e2e/` folder other than `tests/e2e/` or a Cypress `*.cy.ts`.
 

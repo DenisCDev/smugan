@@ -645,7 +645,7 @@ Fonte: [`checks/fixed-wait.mjs`](https://github.com/DenisCDev/smugan/blob/main/p
 **Sinaliza** uma pausa fixa num teste. Ou ela é curta demais numa máquina lenta, e o teste fica instável, ou longa demais em todas as outras, e toda execução paga por ela. Esperar por trabalho assíncrono responde por 45% dos testes de UI instáveis (Romano et al., ICSE 2021).
 
 - `waitForTimeout(…)` e `browser.pause(…)`, qualquer que seja a duração.
-- `sleep(n)`, ou um `setTimeout` usado como pausa, quando `n` é um literal de 1000 ms ou mais: `new Promise((r) => setTimeout(r, n))` e `await setTimeout(n)` de `node:timers/promises`.
+- `sleep(n)` ou `new Promise((r) => setTimeout(r, n))`, quando o próprio texto de `n` garante 1000 ms ou mais: um literal, ou uma soma ou produto de literais e nomes, contando cada nome como 0 (`(IDLE_SECONDS + 5) * 1000` dá pelo menos 5000 ms). `await setTimeout(n)` de `node:timers/promises` conta quando `n` é um literal de 1000 ms ou mais.
 
 A mensagem pede para esperar pela condição: um locator ou evento (`await expect(locator).toBeVisible()`, `page.waitForResponse`), ou polling com prazo.
 
@@ -682,7 +682,7 @@ await expect(page.getByText("Pago")).toBeVisible();
 **Falsos negativos conhecidos:**
 
 - Uma pausa feita por um helper de outro nome (`await delay(3000)`) ou pelo `cy.wait(2000)` do Cypress: só `waitForTimeout`, `browser.pause`, `sleep` e `setTimeout` são reconhecidos.
-- Uma duração guardada numa constante com nome (`sleep(WAIT_MS)`), lida como qualquer variável.
+- Uma duração guardada numa constante com nome (`sleep(WAIT_MS)`, `sleep(WAIT_S * 1000)`), lida como qualquer variável, valendo 0.
 - Uma pausa curta num laço que só menciona de passagem um nome com cara de prazo (`page.goto(url, { timeout: 5000 })`) conta como polling.
 - Arquivos de teste fora do escopo, como uma pasta `e2e/` que não seja `tests/e2e/` ou um `*.cy.ts` do Cypress.
 
