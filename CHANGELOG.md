@@ -10,6 +10,15 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`secrets` no longer reads a route or file path as a secret literal.**
+  A route table (`password: "/v1/auth/password"`,
+  `apiKeyState: "/v1/admin/providers/api-key/state"`) or a helper's
+  location (`apiKeyHelper: "/usr/local/bin/key-helper"`) under a key named
+  like a credential was blocked as a hardcoded secret. A value made of two or
+  more lowercase path segments of words, with digits only in short pieces
+  such as `v1`, now counts as a name. Base64, hex and base36 behind a slash
+  are still flagged; a password written as a path of plain words
+  (`"/correct/horse/battery/staple"`) no longer is.
 - **`no-any` no longer reads English prose in JSX text as an `any` type.**
   Text such as "as well as any other applicable legislation" in a terms or
   privacy page matched `as any`, and "Note: any change" matched `: any`, so

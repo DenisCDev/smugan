@@ -406,7 +406,7 @@ Source: [`checks/secrets.mjs`](https://github.com/DenisCDev/smugan/blob/main/pac
   - `whsec_` webhook secrets, unless the base64 decodes to readable text;
   - hardcoded JWTs;
   - `sb_secret_…`.
-- **Secret-looking literals.** A literal of 16+ characters assigned to a name containing `secret`, `password`, `passwd`, `token`, `api_key`/`apikey`, `private_key` or `service_role`. It must look like a key (digits, or 24+ characters) and not match a placeholder pattern (`process.env`, `example`, `your-`, `xxx`, `changeme`, `<…>`, `${`, …).
+- **Secret-looking literals.** A literal of 16+ characters assigned to a name containing `secret`, `password`, `passwd`, `token`, `api_key`/`apikey`, `private_key` or `service_role`. It must look like a key (digits, or 24+ characters) and not match a placeholder pattern (`process.env`, `example`, `your-`, `xxx`, `changeme`, `<…>`, `${`, …). A route or file path of two or more lowercase word segments (`/v1/auth/password`, `/usr/local/bin/key-helper`) counts as a name, not a key.
 - **Database URLs carrying a password for a remote host.** Placeholders, variables, expressions and interpolations pass, and so do local hosts (no dot, loopback, private ranges, `.local`, `.internal`, `.test`, `example.*`). The README's [Checks section](https://github.com/DenisCDev/smugan/blob/main/packages/gate/README.md#checks) has the full parsing rules.
 - **Admin keys in client code.** `service_role` or `sb_secret_` behind `NEXT_PUBLIC_*`, or in a `"use client"` module.
 - **Example env files.** In `.env.example`, `.env.sample`, `.env.template` and `.env.dist`, a value that looks like a real secret, or a database URL with a real password on any line, a commented-out one included.
@@ -432,6 +432,7 @@ const apiKey = process.env.API_KEY;
 - A secret split across literals (`"AKIA" + "…"`), which no single line holds whole.
 - A secret assigned to a name outside the list.
 - A password given as a URL property or query parameter (`;password=…`, `?password=…`).
+- A password written as a path of plain lowercase words (`"/correct/horse/battery/staple"`).
 
 ## `console-log`
 
