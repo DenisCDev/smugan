@@ -51,7 +51,8 @@ const PATTERNS = /** @type {[RegExp, number, { noCaseCheck?: boolean }][]} */ ([
   [new RegExp(String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:materialized\s+)?view\s+(?:if\s+not\s+exists\s+)?${IDENT}`, 'gi'), 1, {}],
   [new RegExp(String.raw`\bcreate\s+schema\s+(?:if\s+not\s+exists\s+)?${IDENT}`, 'gi'), 1, {}],
   [new RegExp(String.raw`\bcreate\s+(?:temp(?:orary)?\s+)?sequence\s+(?:if\s+not\s+exists\s+)?${IDENT}`, 'gi'), 1, {}],
-  [new RegExp(String.raw`\bcreate\s+trigger\s+${IDENT}`, 'gi'), 1, {}],
+  // `temp` and `if not exists` are SQLite's; `or replace` and `constraint` are Postgres's.
+  [new RegExp(String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?(?:temp(?:orary)?\s+)?trigger\s+(?:if\s+not\s+exists\s+)?${IDENT}`, 'gi'), 1, {}],
   // Policy names are often sentence-like descriptions — skip the case check.
   [new RegExp(String.raw`\bcreate\s+policy\s+${IDENT}`, 'gi'), 1, { noCaseCheck: true }],
 ]);

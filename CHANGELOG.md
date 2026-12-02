@@ -10,6 +10,13 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`db-naming` reads a trigger's name after `if not exists`.** SQLite and
+  D1 migrations write `CREATE TRIGGER IF NOT EXISTS name`, and the check took
+  `IF` as the trigger's name, so writing such a migration was blocked as a
+  name that is not snake_case, while the real name went unchecked. The name
+  is now read after `if not exists`, `temp`, `or replace` (Postgres 14) and
+  `constraint`, so `create or replace trigger` and `create constraint
+  trigger`, which were skipped before, are checked by name too.
 - **`dead-imports` no longer asks to remove the factory a JSX pragma
   names.** With `/** @jsx jsx */` (Emotion) or `/** @jsx h */` and
   `/** @jsxFrag Fragment */` (Preact), every JSX element compiles to a call

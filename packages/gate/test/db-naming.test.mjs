@@ -98,3 +98,12 @@ test('materialized views, procedures, schemas and sequences are checked by name'
   const clean = 'create materialized view monthly_sales as select 1;\ncreate schema billing;\ncreate sequence order_seq;';
   assert.equal(ofRule(run('db/x.sql', clean), R).length, 0);
 });
+
+test('a trigger is read by its name after if not exists, or replace and constraint', () => {
+  // SQLite and D1 migrations write `create trigger if not exists`; "IF" is not the name.
+  const clean = 'CREATE TRIGGER IF NOT EXISTS orders_user_deleted BEFORE DELETE ON users BEGIN SELECT 1; END;\nCREATE TEMP TRIGGER IF NOT EXISTS orders_audit AFTER INSERT ON orders BEGIN SELECT 1; END;';
+  assert.equal(ofRule(run('migrations/0030_orders.sql', clean), R).length, 0);
+  const sql = 'create trigger if not exists ordersDeleted before delete on users begin select 1; end;\ncreate or replace trigger auditOrders after insert on orders for each row execute function audit();\ncreate constraint trigger checkOrders after insert on orders for each row execute function check_orders();\nCREATE TEMP TRIGGER IF NOT EXISTS ordersAudit AFTER INSERT ON orders BEGIN SELECT 1; END;';
+  const v = ofRule(run('db/x.sql', sql), R);
+  assert.deepEqual(v.map((x) => x.line).sort(), [1, 2, 3, 4]);
+});
