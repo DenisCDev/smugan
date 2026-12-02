@@ -15,9 +15,14 @@ import { isTestPath } from './test-weakening.mjs';
 // stay clean; a following `.` or `(` means a value named `any`, not the type.
 // A middle slot counts only when a `>` or `]` closes it before any brace or
 // paren, which keeps `import { all, any, race }` and call arguments out.
+// JSX text is not blanked by stripCode, so English prose reaches the scan:
+// "as well as any other law", "Note: any change". In code the type `any` is
+// followed by punctuation or an operator word (`as`, `satisfies`, `in`,
+// `instanceof`, `extends`), never by another word.
+const PROSE_NEXT = String.raw`(?!\s+(?!(?:as|satisfies|in|instanceof|extends)\b)[A-Za-z_$])`;
 const ANY_RE = new RegExp([
-  String.raw`:\s*any\b`,
-  String.raw`\bas\s+any\b`,
+  String.raw`:\s*any\b${PROSE_NEXT}`,
+  String.raw`\bas\s+any\b${PROSE_NEXT}`,
   String.raw`<\s*any\s*[>,)\]]`,
   String.raw`\[\s*any\s*[,\]]`,
   String.raw`,\s*any\s*[>\]]`,
