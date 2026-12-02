@@ -103,3 +103,44 @@ test('an Err(_) arm answering with a one-line string passes unless the string is
 test('only Rust files are read', () => {
   assert.equal(ofRule(run('src/a.ts', 'const x = { Err(_) => Vec::new() }'), R).length, 0);
 });
+
+test('an empty Err(_) arm in a match on a borrow leaves the error with its owner', () => {
+  for (const code of [
+    // a side effect on success, then the Result itself goes back to the caller
+    'fn f() -> Result<Value, E> { let answer = answer(); match &answer { Ok(_) => after(), Err(_) => {} } answer }',
+    'fn f() -> Result<(), E> { change(|a| match &result { Ok(()) => a.mark(), Err(_) if !out => a.fail(), Err(_) => {} })?; result }',
+    'fn f() -> Result<(), E> { let mut r = go(); match &mut r { Ok(v) => v.bump(), Err(_) => () } r }',
+    'fn f() -> Result<(), E> { let r = go(); match &r { Ok(_) => done(), Err(_) => {} } r?; Ok(()) }',
+    'fn f() -> Result<(), E> { let r = go(); match &r { Ok(_) => done(), Err(_) => {} } log(); return r; }',
+  ]) {
+    assert.equal(ofRule(run('src/ipc.rs', code), R).length, 0, code);
+  }
+  for (const code of [
+    // a borrow answered with an empty value still turns the failure into data
+    'fn f() -> Vec<u8> { match &read() { Ok(v) => v.clone(), Err(_) => Vec::new() } }',
+    'fn f() { match flush() { Ok(_) => {} Err(_) => {} } }',
+    // the borrow ends with the match: a temporary, or a binding never read again
+    'fn save(&self) { match &fs::write(&self.path, data) { Ok(_) => info!("saved"), Err(_) => {} } }',
+    'fn f() { match &tx.send(msg) { Ok(_) => sent(), Err(_) => () } }',
+    'fn f() -> Result<(), E> { let r = send(); match &r { Ok(_) => count += 1, Err(_) => {} } Ok(()) }',
+    // the Result is read again, but converted or shadowed, not handed on
+    'fn f() -> Option<u8> { let r = go(); match &r { Ok(_) => after(), Err(_) => {} } r.ok() }',
+    'fn f() -> u8 { let r = go(); match &r { Ok(_) => after(), Err(_) => {} } r.unwrap_or_default() }',
+    'fn f() -> Option<u8> { let r = go(); match &r { Ok(_) => after(), Err(_) => {} } return r.ok(); }',
+    'fn f() -> Result<u8, E> { let r = go(); match &r { Ok(_) => after(), Err(_) => {} } let r = other(); r }',
+    'fn f() -> Result<(), E> { let mut r = go(); match &r { Ok(_) => done(), Err(_) => {} } r = Ok(()); r }',
+    // handed on only on some path: inside a branch, a closure, or a field of the same name
+    'fn f() -> Result<(), E> { let r = go(); match &r { Ok(_) => done(), Err(_) => {} } if late { return r; } Ok(()) }',
+    'fn f() -> Result<(), E> { let r = go(); match &r { Ok(_) => done(), Err(_) => {} } if late { r?; } Ok(()) }',
+    'fn f(&self) -> Result<(), E> { let r = go(); match &r { Ok(_) => done(), Err(_) => {} } self.r?; Ok(()) }',
+    // an empty value answers even when the named Result is handed on later
+    'fn f() -> Result<Vec<u8>, E> { let r = go(); let v = match &r { Ok(v) => v.clone(), Err(_) => Vec::new() }; use_it(v); r }',
+    // the tail of a block that is not a function body goes nowhere
+    'fn f() { tokio::spawn(async move { let r = go().await; match &r { Ok(_) => a(), Err(_) => {} } r }); }',
+    'fn f() { let _ = { let r = go(); match &r { Ok(_) => a(), Err(_) => {} } r }; }',
+    // the same name in another function is not this Result
+    'fn f() { let r = go(); match &r { Ok(_) => after(), Err(_) => {} } }\nfn g(r: Result<(), E>) -> Result<(), E> { r?; Ok(()) }',
+  ]) {
+    assert.equal(ofRule(run('src/ipc.rs', code), R).length, 1, code);
+  }
+});
