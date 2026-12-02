@@ -360,7 +360,7 @@ Fonte: [`checks/no-any.mjs`](https://github.com/DenisCDev/smugan/blob/main/packa
 - `any` em posição de tipo. Isso cobre anotações, `as any`, posições de genéricos e tuplas (`Record<string, any>`, `[any, string]`), `any[]`, membros de união e interseção, o retorno de um tipo de função, e aliases de tipo ou valores padrão (`type X = any`, `<T = any>`).
 - O cast duplo `as unknown as`.
 
-`keyof any`, `T extends any` e um valor chamado `any` seguido de `.` ou `(` passam.
+`keyof any`, `T extends any` e um valor chamado `any` seguido de `.` ou `(` passam. Também passa `as any` ou `: any` seguido de outra palavra, que é prosa em texto JSX ("as well as any other law"), não um tipo; `as any as T` e `as any satisfies T` continuam sinalizados.
 
 **O que conta como justificativa:**
 

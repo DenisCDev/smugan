@@ -10,6 +10,14 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`no-any` no longer reads English prose in JSX text as an `any` type.**
+  Text such as "as well as any other applicable legislation" in a terms or
+  privacy page matched `as any`, and "Note: any change" matched `: any`, so
+  writing that copy in a `.tsx` file was blocked. A type `any` is followed
+  by punctuation or by an operator word (`as`, `satisfies`, `in`,
+  `instanceof`, `extends`), never by another word, so an `any` followed by
+  any other word now passes; `(x as any).y`, `x as any as T`,
+  `key as any in obj` and `f(x: any)` are still flagged.
 - **`swallowed-error` no longer flags an empty `Err(_)` arm in a match on a
   borrow.** In `match &result { Ok(_) => after(), Err(_) => {} }` followed by
   `result` (or `?` on it), the match only adds a side effect on success; the

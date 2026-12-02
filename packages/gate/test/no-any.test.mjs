@@ -174,6 +174,30 @@ test('keyof any, T extends any and values named any stay clean', () => {
   assert.equal(ofRule(run('src/a.ts', code), R).length, 0);
 });
 
+test('prose in JSX text that reads "as any" or ": any" stays clean; the casts beside it do not', () => {
+  const prose = [
+    'export const Terms = () => (',
+    '  <li>',
+    '    References include later amendments, as well as any other applicable legislation.',
+    '    Note: any change takes effect on publication.',
+    '  </li>',
+    ');',
+  ].join('\n');
+  assert.equal(ofRule(run('src/a.tsx', prose), R).length, 0);
+  for (const code of [
+    'const y = (value as any).field;',
+    'const y = value as any as Target;',
+    'const y = value as any satisfies Shape;',
+    'const y = value as any ?? fallback;',
+    'function f(x: any) {}',
+    'const ok = key as any in obj;',
+    'if (err as any instanceof Error) {}',
+    'let v: any extends string ? 1 : 2;',
+  ]) {
+    assert.equal(ofRule(run('src/a.ts', code), R).length, 1, code);
+  }
+});
+
 test('@ts-nocheck and a bare @ts-ignore switch the type system off and are flagged', () => {
   const nocheck = ofRule(run('src/a.ts', '// @ts-nocheck\nexport const x = 1;'), R);
   assert.equal(nocheck.length, 1);

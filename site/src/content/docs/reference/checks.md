@@ -360,7 +360,7 @@ Source: [`checks/no-any.mjs`](https://github.com/DenisCDev/smugan/blob/main/pack
 - `any` in a type position. That covers annotations, `as any`, generic and tuple slots (`Record<string, any>`, `[any, string]`), `any[]`, union and intersection members, a function type's return, and type aliases or defaults (`type X = any`, `<T = any>`).
 - The double cast `as unknown as`.
 
-`keyof any`, `T extends any`, and a value named `any` followed by `.` or `(` pass.
+`keyof any`, `T extends any`, and a value named `any` followed by `.` or `(` pass. So does `as any` or `: any` followed by another word, which is prose in JSX text ("as well as any other law"), not a type; `as any as T` and `as any satisfies T` are still flagged.
 
 **What counts as a justification:**
 
