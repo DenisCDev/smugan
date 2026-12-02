@@ -27,6 +27,31 @@ test('a fixed wait in an E2E or test file is flagged with its line', () => {
   assert.equal(hits('tests/e2e/login.spec.ts', 'test("login", async ({ page }) => {\n  await page.click("x");\n  await page.waitForTimeout(3000);\n});')[0].line, 3);
 });
 
+test('a pause whose length the text bounds at 1000 ms or more is flagged, even through constants', () => {
+  for (const [code, ms] of [
+    ['await new Promise((settle) => setTimeout(settle, (IDLE_SECONDS + 5) * 1000));', 5000],
+    ['await sleep(LIMIT_MS + 2_000);', 2000],
+    ['await new Promise((done) => setTimeout(done, RENEW_SECONDS * 2 * 1_000 + 1_000));', 1000],
+  ]) {
+    const found = hits('scripts/idle-e2e.ts', String(code));
+    assert.equal(found.length, 1, String(code));
+    assert.match(found[0].message, new RegExp(`of at least ${ms} ms`));
+  }
+  for (const code of [
+    'await sleep(seconds * 1000);',
+    'await sleep(STALL_MS * 3);',
+    'await sleep(LIMIT_MS - 2000);',
+    'await sleep(LIMIT_MS / 2 + 500);',
+    'await sleep(ready() + 2000);',
+  ]) {
+    assert.equal(hits('scripts/idle-e2e.ts', code).length, 0, code);
+  }
+  // waitForTimeout is flagged whatever its length; an unknown one names no bound.
+  const unknown = hits('tests/e2e/a.spec.ts', 'await page.waitForTimeout(seconds * 1000);');
+  assert.equal(unknown.length, 1);
+  assert.match(unknown[0].message, /\(waitForTimeout\)/);
+});
+
 test('a short pause inside a polling loop with a deadline passes; a long one there is dead time', () => {
   const polling = [
     'const deadline = Date.now() + 10_000;\nwhile (Date.now() < deadline) {\n  if (await ready()) break;\n  await sleep(100);\n}',

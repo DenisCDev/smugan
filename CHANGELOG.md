@@ -10,6 +10,13 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`fixed-wait` catches a long wait whose length is built from
+  constants.** `setTimeout(settle, (IDLE_SECONDS + 5) * 1000)` passed,
+  because only a literal duration counted. The smallest value the expression
+  can take (numbers, names, `+`, `*` and parentheses, with each name as 0)
+  now decides, and the message says "at least N ms". A duration with a call,
+  `-`, `/` or a ternary, or whose smallest value is 0 (`seconds * 1000`),
+  still passes.
 - **`fetch-timeout` no longer reports a `fetch()` in an Electron renderer
   as a server call.** Files under `src/renderer/` (electron-vite's renderer
   root) run in a Chromium window, but only those using React hooks were

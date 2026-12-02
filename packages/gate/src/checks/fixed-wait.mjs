@@ -3,9 +3,10 @@
 // flakes, or too long everywhere else, and every run pays it. Waiting on an
 // asynchronous event is the largest cause of flaky UI tests (Romano et al.,
 // ICSE 2021: 45%). Caught: waitForTimeout and browser.pause, and sleep or a
-// setTimeout used as a pause of a literal 1000 ms or more. A short pause
-// inside a polling loop with a deadline is how a condition is waited for,
-// and passes; a pause whose length or role the text does not show passes too.
+// setTimeout used as a pause the text bounds at 1000 ms or more, through
+// literals or a sum or product with names (`(IDLE_S + 5) * 1000`). A short
+// pause inside a polling loop with a deadline is how a condition is waited
+// for, and passes; a pause whose length or role the text does not show passes too.
 import { CODE_FILE_RE } from '../functions.mjs';
 import { stripCode } from '../strip.mjs';
 
@@ -21,6 +22,47 @@ const POLL_HELPER_RE = /(?:expect\.poll|\bwaitFor\w*|\bwaitUntil|\bpoll\w*|\bret
 function literalMs(text) {
   const t = text.trim();
   return /^\d[\d_]*(?:\.\d+)?(?:e\d+)?$/i.test(t) ? Number(t.replace(/_/g, '')) : null;
+}
+
+/**
+ * The least length, in ms, that a pause argument made of literals, names,
+ * `+`, `*` and parentheses can have, counting each name as 0: a duration and
+ * its parts are not negative, so `(IDLE_SECONDS + 5) * 1000` is at least 5000.
+ * Null when the text shows no positive bound or holds anything else.
+ * @param {string} text @returns {{ ms: number, exact: boolean } | null}
+ */
+function leastMs(text) {
+  const tokens = text.match(/\d[\d_]*(?:\.\d+)?(?:e\d+)?|[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*|\S/gi) ?? [];
+  let at = 0;
+  let exact = true;
+  /** @returns {number | null} */
+  const factor = () => {
+    const t = tokens[at++];
+    if (t === undefined) return null;
+    if (/^\d/.test(t)) return Number(t.replace(/_/g, ''));
+    if (/^[A-Za-z_$]/.test(t)) {
+      exact = false;
+      return 0;
+    }
+    if (t !== '(') return null;
+    const inner = sum();
+    return tokens[at++] === ')' ? inner : null;
+  };
+  /** @param {() => number | null} operand @param {string} op @param {(a: number, b: number) => number} fold */
+  const chain = (operand, op, fold) => {
+    let value = operand();
+    while (value !== null && tokens[at] === op) {
+      at++;
+      const next = operand();
+      value = next === null ? null : fold(value, next);
+    }
+    return value;
+  };
+  /** @returns {number | null} */
+  const sum = () => chain(() => chain(factor, '*', (a, b) => a * b), '+', (a, b) => a + b);
+  const ms = sum();
+  if (ms === null || at !== tokens.length) return null;
+  return exact || ms > 0 ? { ms, exact } : null;
 }
 
 /** The index of the bracket that closes the one at `open`, or -1. @param {string} s @param {number} open */
@@ -113,7 +155,7 @@ function inPolling(s, at) {
  * How long the call at `index` pauses, when it is a pause: null when it is
  * not one (a setTimeout that schedules work) or when the text cannot say.
  * @param {string} s @param {number} index @param {number} open
- * @returns {{ kind: string, ms: number | null } | null}
+ * @returns {{ kind: string, ms: number | null, exact?: boolean } | null}
  */
 function pauseAt(s, index, open) {
   const name = s.slice(index, open).replace(/\s+/g, '');
@@ -121,15 +163,19 @@ function pauseAt(s, index, open) {
   if (!list) return null;
   // A helper's own definition (`function sleep(ms) {`, a method) pauses nobody.
   if (/\bfunction\s*\*?\s*$/.test(s.slice(Math.max(0, index - 20), index)) || /^\s*[{:]/.test(s.slice(closing(s, open) + 1, closing(s, open) + 20))) return null;
-  if (name === 'waitForTimeout' || name === 'browser.pause') return { kind: name, ms: literalMs(list[0] ?? '') };
-  if (name === 'sleep') return { kind: 'sleep', ms: literalMs(list[0] ?? '') };
+  /** @param {string} kind @param {string | undefined} arg */
+  const pause = (kind, arg) => {
+    const least = leastMs(arg ?? '');
+    return { kind, ms: least?.ms ?? null, exact: least?.exact };
+  };
+  if (name === 'waitForTimeout' || name === 'browser.pause' || name === 'sleep') return pause(name, list[0]);
   // node:timers/promises: `await setTimeout(2000)`.
-  if (literalMs(list[0] ?? '') !== null && /\bawait\s*$/.test(s.slice(Math.max(0, index - 20), index))) return { kind: 'setTimeout', ms: literalMs(list[0]) };
+  if (literalMs(list[0] ?? '') !== null && /\bawait\s*$/.test(s.slice(Math.max(0, index - 20), index))) return pause('setTimeout', list[0]);
   // `new Promise((resolve) => setTimeout(resolve, 2000))`: the callback only resolves.
   const executor = /new\s+Promise\s*\(\s*(?:async\s*)?\(?\s*([\w$]+)[^()]*?\)?\s*=>\s*\{?\s*(?:return\s+)?$/.exec(s.slice(Math.max(0, index - 120), index));
   const callback = (list[0] ?? '').trim();
   if (executor && list.length >= 2 && (callback === executor[1] || new RegExp(`^\\(\\s*\\)\\s*=>\\s*${executor[1].replace(/\$/g, '\\$')}\\s*\\(\\s*\\)$`).test(callback))) {
-    return { kind: 'setTimeout', ms: literalMs(list[1]) };
+    return pause('setTimeout', list[1]);
   }
   return null;
 }
@@ -154,9 +200,9 @@ export default {
       const long = pause.ms !== null && pause.ms >= LONG_MS;
       const polling = inPolling(s, index);
       // In a polling loop only a long pause is dead time; elsewhere sleep and
-      // setTimeout need a literal to show they pause that long.
+      // setTimeout need their text to show they pause that long.
       if (polling ? !long : !fixedApi && !long) continue;
-      const what = `${pause.kind}${pause.ms !== null ? ` of ${pause.ms} ms` : ''}`;
+      const what = `${pause.kind}${pause.ms !== null ? ` of ${pause.exact ? '' : 'at least '}${pause.ms} ms` : ''}`;
       found.push({
         line: lineOf(index),
         message: polling
