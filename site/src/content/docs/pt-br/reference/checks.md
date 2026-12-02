@@ -457,7 +457,7 @@ console.log(user); // flagged
 
 Fonte: [`checks/dead-imports.mjs`](https://github.com/DenisCDev/smugan/blob/main/packages/gate/src/checks/dead-imports.mjs)
 
-**Sinaliza** um binding importado (default, nomeado, renomeado ou namespace, `import type` incluído) cujo nome nunca mais aparece no arquivo fora de comentários e strings. Imports de efeito colateral (`import './x.css'`) nunca são sinalizados.
+**Sinaliza** um binding importado (default, nomeado, renomeado ou namespace, `import type` incluído) cujo nome nunca mais aparece no arquivo fora de comentários e strings. Imports de efeito colateral (`import './x.css'`) nunca são sinalizados, nem a factory que um pragma JSX nomeia (`/** @jsx jsx */`, `/** @jsxFrag Fragment */`), chamada por todo elemento JSX.
 
 **Escopo:** `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.mts`, `.cts`, exceto arquivos de declaração. No hook `pre`, vale apenas para `Write`.
 
