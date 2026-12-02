@@ -783,6 +783,24 @@ test('values that name something instead of hiding it are not secrets', () => {
   }
 });
 
+test('a route or file path under a credential key is not a secret', () => {
+  for (const code of [
+    'export const routes = { password: "/v1/auth/password" };',
+    'const paths = { apiKeyState: "/v1/admin/providers/v5/api-key/state" };',
+    'const settings = { apiKeyHelper: "/usr/local/bin/key-helper" };',
+  ]) {
+    assert.equal(ofRule(run('src/a.ts', code), R).length, 0, code);
+  }
+  // A key behind a slash keeps its shape: base64 by its capitals, hex and base36 by their long runs.
+  for (const code of [
+    'const secret = "/q8Zr2LwX/0pVn7Ys4Tm1Kd9Fh";',
+    'const token = "/v1/a1b2c3d4e5f60718293a4b5c6d7e8f90";',
+    'const secret = "/k9x2m4p7q1w8e3r6/t5y0u2i9o4";',
+  ]) {
+    assert.equal(ofRule(run('src/a.ts', code), R).length, 1, code);
+  }
+});
+
 test('a random literal and a real-shaped key next to them still are', () => {
   assert.equal(ofRule(run('src/a.ts', 'const apiKey = "q8Zr2LwX0pVn7Ys4Tm1Kd9Fh";'), R).length, 1);
   assert.equal(ofRule(run('src/a.ts', 'const k = "AKIAQ7ZR2LWX0PVN7YS4";'), R).length, 1);

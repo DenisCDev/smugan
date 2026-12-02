@@ -406,7 +406,7 @@ Fonte: [`checks/secrets.mjs`](https://github.com/DenisCDev/smugan/blob/main/pack
   - segredos de webhook `whsec_`, a menos que o base64 decodifique para texto legível;
   - JWTs fixos no código;
   - `sb_secret_…`.
-- **Literais com cara de segredo.** Um literal de 16+ caracteres atribuído a um nome que contenha `secret`, `password`, `passwd`, `token`, `api_key`/`apikey`, `private_key` ou `service_role`. Ele precisa parecer uma chave (ter dígitos, ou 24+ caracteres) e não casar com um padrão de placeholder (`process.env`, `example`, `your-`, `xxx`, `changeme`, `<…>`, `${`, …).
+- **Literais com cara de segredo.** Um literal de 16+ caracteres atribuído a um nome que contenha `secret`, `password`, `passwd`, `token`, `api_key`/`apikey`, `private_key` ou `service_role`. Ele precisa parecer uma chave (ter dígitos, ou 24+ caracteres) e não casar com um padrão de placeholder (`process.env`, `example`, `your-`, `xxx`, `changeme`, `<…>`, `${`, …). Uma rota ou caminho de arquivo com dois ou mais segmentos de palavras em minúsculas (`/v1/auth/password`, `/usr/local/bin/key-helper`) conta como nome, não como chave.
 - **URLs de banco com senha para um host remoto.** Placeholders, variáveis, expressões e interpolações passam, assim como hosts locais (sem ponto, loopback, faixas privadas, `.local`, `.internal`, `.test`, `example.*`). A [seção Checks](https://github.com/DenisCDev/smugan/blob/main/packages/gate/README.md#checks) do README tem as regras completas de parsing.
 - **Chaves de admin em código cliente.** `service_role` ou `sb_secret_` atrás de `NEXT_PUBLIC_*`, ou em um módulo `"use client"`.
 - **Arquivos de env de exemplo.** Em `.env.example`, `.env.sample`, `.env.template` e `.env.dist`, um valor que parece um segredo real, ou uma URL de banco com senha real em qualquer linha, inclusive comentada.
@@ -432,6 +432,7 @@ const apiKey = process.env.API_KEY;
 - Um segredo dividido entre literais (`"AKIA" + "…"`), que nenhuma linha contém inteiro.
 - Um segredo atribuído a um nome fora da lista.
 - Uma senha passada como propriedade da URL ou parâmetro de query (`;password=…`, `?password=…`).
+- Uma senha escrita como caminho de palavras simples em minúsculas (`"/correct/horse/battery/staple"`).
 
 ## `console-log`
 

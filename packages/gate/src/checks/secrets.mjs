@@ -331,6 +331,13 @@ const NAME_LIKE_RE = /^[a-z]+(?:[-_.][a-z]+)+$|^[A-Z]+(?:_[A-Z]+)+$/;
 // character alphabet (`tokenChars = "0123…abc…"`, both full runs) are never
 // secrets, whatever the key is called.
 const NEVER_SECRET_RE = /^--[a-z][a-z0-9-]*$|^(?=.*0123456789)(?=.*abcdefghij)[\w-]+$/i;
+// A route or a file path under a credential's key, as a table of API routes
+// or a helper's location writes it (/v1/auth/password, /usr/local/bin/key-helper):
+// two or more lowercase segments of words, where a digit stands only in a
+// short piece (`v1`). Base64 carries capitals, and hex or base36 runs a
+// digit through a long piece, so neither passes.
+const PATH_PIECE = '(?:[a-z]+|[a-z0-9]{1,3})';
+const PATH_RE = new RegExp(`^(?:\\/${PATH_PIECE}(?:[-_.]${PATH_PIECE})*){2,}$`);
 // The identifier is the credential itself (`password`, `apiKey`): a word-only
 // value there is a passphrase, not a name.
 const CREDENTIAL_SLOT_RE = /^(?:secret|password|passwd|token|api[_-]?key|apikey|private[_-]?key|service[_-]?role)(?:[_-]?(?:key|value))?$/i;
@@ -407,7 +414,7 @@ export default {
       const assign = line.match(ASSIGN_RE);
       if (assign) {
         const [, identifier, value] = assign;
-        const named = (NAME_LIKE_RE.test(value) && !CREDENTIAL_SLOT_RE.test(identifier)) || NEVER_SECRET_RE.test(value);
+        const named = (NAME_LIKE_RE.test(value) && !CREDENTIAL_SLOT_RE.test(identifier)) || NEVER_SECRET_RE.test(value) || PATH_RE.test(value);
         // The `apiKey` of an `algolia: {` block a few lines up, not any key in a file that names Algolia.
         const algoliaKey = /^api[_-]?key$/i.test(identifier) && ALGOLIA_RE.test(lines.slice(Math.max(0, i - 6), i + 1).join('\n'));
         if (
