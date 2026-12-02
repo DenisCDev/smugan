@@ -10,6 +10,14 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`dead-imports` no longer asks to remove the factory a JSX pragma
+  names.** With `/** @jsx jsx */` (Emotion) or `/** @jsx h */` and
+  `/** @jsxFrag Fragment */` (Preact), every JSX element compiles to a call
+  of that import, but the name never appears in the code, so writing such a
+  file was blocked as an unused import, and removing the import breaks every
+  element. The name a `@jsx` or `@jsxFrag` pragma gives now counts as used
+  (`React` for `@jsx React.createElement`); `@jsxImportSource` declares no
+  binding and changes nothing.
 - **`secrets` no longer reads OpenSSH's security-key certificate algorithm
   names as OpenAI keys.** `sk-ecdsa-sha2-nistp256-cert-v01@openssh.com` and
   `sk-ssh-ed25519-cert-v01@openssh.com`, as Go's `x/crypto/ssh` and SSH

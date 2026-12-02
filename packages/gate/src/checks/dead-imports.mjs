@@ -1,9 +1,23 @@
 // @ts-check
 // An imported binding never referenced in the file is dead weight.
 // Single-file analysis: precise for unused imports, no project graph needed.
-import { stripCode } from '../strip.mjs';
+import { commentSpans, stripCode } from '../strip.mjs';
 
 const IMPORT_RE = /^[ \t]*import\s+(?:type\s+)?([^'";]+?)\s+from\s+['"][^'"]+['"]/gm;
+// `/** @jsx h */` and `/** @jsxFrag Fragment */` compile every JSX element to a
+// call of that name, which the code never spells out: Emotion's `jsx`,
+// Preact's `h`. `React.createElement` keeps `React`. Read as Babel reads it:
+// at the start of a comment line, so a note that mentions `@jsx h` is no pragma.
+const JSX_PRAGMA_RE = /^\s*\*?\s*@jsx(?:Frag)?\s+([A-Za-z_$][\w$]*)/gm;
+
+/** Names the file's JSX pragmas give. @param {string} content */
+function jsxFactories(content) {
+  return new Set(
+    commentSpans(content).flatMap(([from, to]) =>
+      [...content.slice(from + 2, to).replace(/\*\/$/, '').matchAll(JSX_PRAGMA_RE)].map((p) => p[1]),
+    ),
+  );
+}
 
 /** @param {string} clause @returns {string[]} */
 function bindings(clause) {
@@ -55,9 +69,11 @@ export default {
       body = body.slice(0, m.index) + ' '.repeat(m[0].length) + body.slice(m.index + m[0].length);
     }
     IMPORT_RE.lastIndex = 0;
+    const factories = jsxFactories(content);
 
     const violations = [];
     for (const { name, line } of imports) {
+      if (factories.has(name)) continue;
       // `$` is an identifier character that \b does not see: `$`, `component$`.
       // For a name ending in `$`, the `${` that opens a template expression is not a use.
       const end = name.endsWith('$') ? '(?![\\w${])' : '(?![\\w$])';

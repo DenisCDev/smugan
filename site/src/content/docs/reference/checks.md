@@ -457,7 +457,7 @@ console.log(user); // flagged
 
 Source: [`checks/dead-imports.mjs`](https://github.com/DenisCDev/smugan/blob/main/packages/gate/src/checks/dead-imports.mjs)
 
-**Flags** an imported binding (default, named, renamed or namespace, `import type` included) whose name never appears again in the file outside comments and strings. Side-effect imports (`import './x.css'`) are never flagged.
+**Flags** an imported binding (default, named, renamed or namespace, `import type` included) whose name never appears again in the file outside comments and strings. Side-effect imports (`import './x.css'`) are never flagged, and neither is the factory a JSX pragma names (`/** @jsx jsx */`, `/** @jsxFrag Fragment */`), which every JSX element calls.
 
 **Scope:** `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.mts`, `.cts`, excluding declaration files. In the `pre` hook it applies only to `Write`.
 
