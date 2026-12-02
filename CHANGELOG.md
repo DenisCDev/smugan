@@ -10,6 +10,12 @@ release may break compatibility; when that happens, the entry goes under
 
 ### Fixed
 
+- **`fetch-timeout` no longer reports a `fetch()` in an Electron renderer
+  as a server call.** Files under `src/renderer/` (electron-vite's renderer
+  root) run in a Chromium window, but only those using React hooks were
+  recognized as browser code, so a plain module there was blocked for a
+  missing deadline. A `server/` or `api/` folder, Vike's `+` files and a
+  `*.server.*` or `server.*` file inside `src/renderer/` are still checked.
 - **`db-naming` reads a trigger's name after `if not exists`.** SQLite and
   D1 migrations write `CREATE TRIGGER IF NOT EXISTS name`, and the check took
   `IF` as the trigger's name, so writing such a migration was blocked as a

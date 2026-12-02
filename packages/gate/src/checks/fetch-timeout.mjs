@@ -48,12 +48,17 @@ const EXPORTS_HOOK_RE = /\bexport\s+(?:default\s+)?(?:async\s+)?function\s+use[A
 // Only .jsx/.tsx: an Astro endpoint such as `src/pages/rss.xml.ts` runs on the server.
 const PAGES_RE = /(?:^|\/)pages\/(?!api\/).*\.[jt]sx$/;
 const SERVER_DATA_RE = /\b(?:getServerSideProps|getStaticProps|getStaticPaths|getInitialProps)\b/;
+// electron-vite's renderer root: a Chromium window, whatever UI library it uses.
+// Vike also has a `renderer/` folder, whose `+onRenderHtml.ts`, older
+// `_default.page.server.ts` and a `server.ts` beside them run on the server.
+const ELECTRON_RENDERER_RE = /(?:^|\/)src\/renderer\/(?:[^/]+\/)*(?!(?:[^/]*\.)?server\.)[^+/][^/]*$/;
 
 /** @param {string} path @param {string} stripped */
 function runsInBrowser(path, stripped) {
   // Nuxt/Nitro server utilities export `useX()` too, and run on the server.
   if (SERVER_DATA_RE.test(stripped) || /(?:^|\/)(?:server|api)\//.test(path)) return false;
-  return CLIENT_HOOK_RE.test(stripped) || EXPORTS_HOOK_RE.test(stripped) || PAGES_RE.test(path);
+  return CLIENT_HOOK_RE.test(stripped) || EXPORTS_HOOK_RE.test(stripped) || PAGES_RE.test(path) ||
+    ELECTRON_RENDERER_RE.test(path);
 }
 
 /**

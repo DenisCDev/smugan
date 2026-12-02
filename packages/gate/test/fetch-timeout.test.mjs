@@ -123,6 +123,19 @@ test('code that only runs in a browser is not a server fetch', () => {
   }
 });
 
+test('an Electron renderer is browser code, a server-side Vike hook is not', () => {
+  const call = 'const res = await fetch(attachment.previewUrl);';
+  for (const path of [
+    'src/renderer/src/features/conversation/attachment-preview.ts',
+    'apps/desktop/src/renderer/src/lib/speech.ts',
+  ]) {
+    assert.equal(ofRule(run(path, `export async function load(attachment) { ${call} }`), R).length, 0, path);
+  }
+  for (const path of ['src/renderer/+onRenderHtml.ts', 'src/renderer/_default.page.server.ts', 'src/renderer/server.ts', 'src/renderer/src/api/client.ts', 'src/main/updater.ts']) {
+    assert.equal(ofRule(run(path, `export async function load(attachment) { ${call} }`), R).length, 1, path);
+  }
+});
+
 test('server code stays checked: data functions, API routes, server components, Astro endpoints', () => {
   const call = 'const res = await fetch("https://api.example.com/items");';
   for (const [path, code] of [
