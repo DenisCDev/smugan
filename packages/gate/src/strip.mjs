@@ -18,8 +18,21 @@ const STRING_KEYWORDS = new Set([...REGEX_KEYWORDS, 'import', 'from', 'export', 
  */
 export function stripCode(code) {
   const out = code.split('');
-  scan(code, out, 0, false);
+  scan(code, out, 0, false, []);
   return out.join('');
+}
+
+/**
+ * Where each comment starts and ends, read as stripCode reads the file: a
+ * `/*` inside a string or a regex is no comment.
+ * @param {string} code
+ * @returns {[number, number][]}
+ */
+export function commentSpans(code) {
+  /** @type {[number, number][]} */
+  const comments = [];
+  scan(code, code.split(''), 0, false, comments);
+  return comments;
 }
 
 /**
@@ -28,9 +41,10 @@ export function stripCode(code) {
  * that closes its `${`: the same reading as the rest of the file, so a quote
  * in a regex or a brace in a comment there cannot run away with the file.
  * @param {string} code @param {string[]} out @param {number} start @param {boolean} inExpression
+ * @param {[number, number][]} comments collects the span of each comment read
  * @returns {number} index after the last character read
  */
-function scan(code, out, start, inExpression) {
+function scan(code, out, start, inExpression, comments) {
   const n = code.length;
   let i = start;
   let prev = ''; // last significant char, to distinguish regex from division
@@ -51,6 +65,7 @@ function scan(code, out, start, inExpression) {
       let j = i;
       while (j < n && code[j] !== '\n') j++;
       blank(i, j);
+      comments.push([i, j]);
       i = j;
       continue;
     }
@@ -58,6 +73,7 @@ function scan(code, out, start, inExpression) {
       let j = code.indexOf('*/', i + 2);
       j = j === -1 ? n : j + 2;
       blank(i, j);
+      comments.push([i, j]);
       i = j;
       continue;
     }
@@ -74,7 +90,7 @@ function scan(code, out, start, inExpression) {
       continue;
     }
     if (c === '`') {
-      i = stripTemplate(code, out, i);
+      i = stripTemplate(code, out, i, comments);
       prev = '`';
       continue;
     }
@@ -164,8 +180,9 @@ function scanRegex(code, start) {
  * Blanks a template literal starting at `start` (the backtick), preserving
  * any ${...} expression code (recursively). Returns index after the literal.
  * @param {string} code @param {string[]} out @param {number} start
+ * @param {[number, number][]} comments
  */
-function stripTemplate(code, out, start) {
+function stripTemplate(code, out, start, comments) {
   const n = code.length;
   let i = start + 1;
   while (i < n) {
@@ -178,7 +195,7 @@ function stripTemplate(code, out, start) {
     }
     if (c === '`') return i + 1;
     if (c === '$' && code[i + 1] === '{') {
-      i = scan(code, out, i + 2, true);
+      i = scan(code, out, i + 2, true, comments);
       continue;
     }
     if (c !== '\n' && c !== '\r') out[i] = SPACE;

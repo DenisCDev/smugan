@@ -77,3 +77,26 @@ test('names with $ are found where they are used', () => {
     assert.equal(ofRule(run('src/a.ts', code), R).length, 1, code);
   }
 });
+
+test('the factory a JSX pragma names is used by every element', () => {
+  for (const code of [
+    "/** @jsx jsx */\nimport { jsx } from '@emotion/react';\nexport const T = () => <table css={{ width: '100%' }} />;",
+    "/** @jsx h */\n/** @jsxFrag Fragment */\nimport { h, Fragment } from 'preact';\nexport const A = () => <>hi</>;",
+    "/* @jsx React.createElement */\nimport React from 'react';\nexport const A = () => <div />;",
+    "/**\r\n * Card.\r\n * @jsx h\r\n */\r\nimport { h } from 'preact';\r\nexport const A = () => <div />;",
+    "// @jsx h\nimport { h } from 'preact';\nexport const A = () => <div />;",
+  ]) {
+    assert.equal(ofRule(run('src/a.tsx', code), R).length, 0, code);
+  }
+  // Only the names a pragma gives; an import source declares no binding, and a
+  // string or a note in mid-sentence is no pragma.
+  for (const code of [
+    "import { h } from 'preact';\nexport const doc = 'write /** @jsx h */ on top';",
+    "import { h } from 'preact';\nexport const doc = `/** @jsx h */`;",
+    "import { h } from 'preact';\n// we dropped @jsx h for the automatic runtime\nexport const A = () => <div />;",
+    "/** @jsx h */\nimport { h, render } from 'preact';\nexport const A = () => <div />;",
+    "/** @jsxImportSource @emotion/react */\nimport { jsx } from '@emotion/react';\nexport const A = () => <div />;",
+  ]) {
+    assert.equal(ofRule(run('src/a.tsx', code), R).length, 1, code);
+  }
+});
