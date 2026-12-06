@@ -8,6 +8,17 @@ release may break compatibility; when that happens, the entry goes under
 
 ## [Unreleased]
 
+### Changed
+
+- **Acceptance criteria and fresh-context tasks are end-to-end slices, not
+  layers.** Nothing stopped a contract from listing a feature's layers as
+  separate criteria, and the executor split work by criterion, so it could
+  build the schema, then the API, then the UI, and the first point where the
+  feature could be run was the last task. A criterion is now a behavior that
+  crosses every layer it needs, and when a contract still lists one behavior's
+  layers apart, the executor gives them to a single task. Each task can then be
+  run and checked on its own (a request, a screen, a test).
+
 ### Fixed
 
 - **`secrets` no longer reads a route or file path as a secret literal.**
