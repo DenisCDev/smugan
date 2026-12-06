@@ -11,6 +11,11 @@ smugan hooks and end-of-turn check as yours.
 - Split the contract into tasks: one per criterion, or per group of criteria
   that touch the same files. Order them so no task depends on code a later
   task writes.
+- Each task is a thin end-to-end slice that can be run and checked on its own
+  (a request, a screen, a test), not a layer: not the schema first, then the
+  API, then the UI. A wrong decision then shows up in the first slice instead
+  of after every layer is written. When a contract still lists one behavior's
+  layers as separate criteria, they are one group: give them to one task.
 - Note what a later task needs from an earlier one: names, signatures, files.
 - Never run two implementers at once: they edit the same tree.
 

@@ -64,10 +64,12 @@ corrects what they disagree with.
    exists, from the user or another workflow, is the source: derive the
    criteria from it instead of interviewing again.
 2. Write 3–6 criteria, each an observable behavior plus how it is verified: a
-   command, a test or an observation someone else can repeat. Include what a
-   senior would handle without being asked (limits, errors, authorization,
-   empty states) only where the request or the code makes it real, never as a
-   wish list. "Works correctly" is not a criterion.
+   command, a test or an observation someone else can repeat. A criterion is a
+   behavior that crosses every layer it needs, never one layer of it ("the
+   table exists", then "the endpoint exists", then "the screen exists").
+   Include what a senior would handle without being asked (limits, errors,
+   authorization, empty states) only where the request or the code makes it
+   real, never as a wish list. "Works correctly" is not a criterion.
 3. Record what is out of scope and every decision you made without asking,
    with its reason. A default the user never heard is one they could not
    reject: list those decisions in your reply.
